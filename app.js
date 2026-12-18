@@ -552,7 +552,7 @@
   function aboutHTML() {
     var s = store.settings;
     var html = '<div class="hero" style="text-align:center">' +
-      '<img class="brand-mark brand-mark-lg" src="icon-192.png" alt="">' +
+      '<img class="brand-mark brand-mark-lg" src="icon-mark.png" alt="">' +
       '<div class="big" style="font-size:23px;line-height:1.5">' + esc(s.clinicName) + '</div>' +
       '<div class="sub mt8">' + esc(s.doctorName) + '</div>' +
       '</div>';
