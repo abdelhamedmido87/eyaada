@@ -102,7 +102,7 @@
   }
 
   function creditHTML() {
-    return '<div class="credit">صنع بواسطة عبد الحميد صلاح وليو — كل الحقوق محفوظة<br>' +
+    return '<div class="credit" data-act="go-dev">صنع بواسطة عبد الحميد صلاح وليو — كل الحقوق محفوظة<br>' +
       '<span>البيانات محفوظة على الجهاز ده بس</span></div>';
   }
 
@@ -117,6 +117,7 @@
       html += headerHTML(p ? p.name : 'ملف مريض', 'ملف المريض', 'go-back');
     }
     else if (ui.view === 'about') html += headerHTML('عن المركز', 'بيانات العيادة', 'go-settings');
+    else if (ui.view === 'dev') html += headerHTML('عن التطبيق', 'عبد الحميد صلاح', 'go-settings');
     html += '<main class="main">';
     if (ui.view === 'today') html += todayHTML();
     else if (ui.view === 'schedule') html += scheduleHTML();
@@ -124,6 +125,7 @@
     else if (ui.view === 'settings') html += settingsHTML();
     else if (ui.view === 'patient') html += patientHTML();
     else if (ui.view === 'about') html += aboutHTML();
+    else if (ui.view === 'dev') html += devHTML();
     html += '</main>';
     if (ui.view !== 'patient') html += navHTML();
     if (ui.view === 'today' || ui.view === 'schedule') html += fabHTML();
@@ -588,6 +590,33 @@
     return html;
   }
 
+  /* ---------- عن التطبيق ---------- */
+  function devHTML() {
+    var html = '<div class="hero" style="text-align:center">' +
+      '<div class="dev-photo">ع</div>' +
+      '<div class="big" style="font-size:25px">عبد الحميد صلاح</div>' +
+      '<div class="sub mt8">صاحب التطبيق</div>' +
+      '</div>';
+
+    html += '<div class="card">' +
+      '<div class="pv-line"><span>البريد الإلكتروني</span><strong style="direction:ltr;font-size:14px">abdelhamedsalah87@gmail.com</strong></div>' +
+      '</div>' +
+      '<div class="row-actions">' +
+      '<a class="btn primary" href="mailto:abdelhamedsalah87@gmail.com?subject=' + encodeURIComponent('تطبيق عيادة د. عمرو') + '">إرسال بريد</a>' +
+      '<button class="btn" data-act="copy-email">نسخ البريد</button></div>';
+
+    html += '<div class="card mt12">' +
+      '<strong>عن التطبيق</strong>' +
+      '<p class="small muted mt8">تطبيق تنظيم مواعيد عيادة الأسنان: مواعيد اليوم، حجز سريع، ملف كل مريض، الكشوفات والمدفوعات، وتأكيد الموعد على واتساب. بيشتغل من غير إنترنت، والبيانات محفوظة على جهاز العيادة.</p>' +
+      '<p class="small muted mt8">صنع بواسطة عبد الحميد صلاح وليو — كل الحقوق محفوظة.</p>' +
+      '</div>';
+
+    html += '<div class="card"><strong>ملاحظة</strong>' +
+      '<p class="small muted mt8">البرنامج مش بديل عن السجل الطبي الرسمي، وبيتحفظ على الجهاز بس. خد نسخة احتياطية من الإعدادات كل فترة.</p></div>';
+    html += creditHTML();
+    return html;
+  }
+
   /* ---------- الإعدادات ---------- */
   function settingsHTML() {
     var s = store.settings;
@@ -602,7 +631,9 @@
       '<p class="small muted">الرقم بيتخزن على الجهاز ده بس، ومش بيتحط في الكود العام.</p>' +
       '</div>';
 
-    html += '<div class="row-actions" style="margin-bottom:10px"><button class="btn wide" data-act="go-about">شاشة «عن المركز» (اللافتة والعنوان والرقم)</button></div>';
+    html += '<div class="row-actions" style="margin-bottom:10px">' +
+      '<button class="btn" data-act="go-about">عن المركز</button>' +
+      '<button class="btn" data-act="go-dev">عن التطبيق</button></div>';
 
     html += '<div class="card">' +
       '<div class="list-head" style="margin-top:0"><h2>مواعيد العمل</h2></div>' +
@@ -1532,6 +1563,8 @@
         closeModal(); render(); break;
       case 'go-settings': ui.view = 'settings'; render(); break;
       case 'go-about': ui.view = 'about'; render(); break;
+      case 'go-dev': ui.view = 'dev'; render(); break;
+      case 'copy-email': copyText('abdelhamedsalah87@gmail.com', 'اتنسخ البريد'); break;
       case 'go-back':
         ui.view = ui.patientId ? 'patients' : 'today'; render(); break;
       case 'go-schedule': ui.view = 'schedule'; render(); break;

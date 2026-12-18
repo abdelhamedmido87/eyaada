@@ -280,3 +280,12 @@ a { color: var(--brand); }
 .seg { display: flex; background: #fff; border: 1px solid var(--line); border-radius: 13px; padding: 3px; gap: 3px; }
 .seg button { flex: 1; padding: 8px 4px; border-radius: 10px; font-weight: 800; font-size: 14px; color: var(--muted); }
 .seg button.on { background: var(--brand-soft); color: var(--brand-deep); }
+
+.dev-photo {
+  width: 96px; height: 96px; margin: 4px auto 12px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 36px; font-weight: 900;
+  color: var(--gold); background: #fff;
+  border: 3px solid var(--gold);
+  box-shadow: 0 6px 18px rgba(184, 145, 47, .22);
+}
+a.btn { text-decoration: none; }
