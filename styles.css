@@ -83,7 +83,7 @@ a { color: var(--brand); }
 
 .tabbar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
-  display: grid; grid-template-columns: repeat(4, 1fr);
+  display: grid; grid-template-columns: repeat(5, 1fr);
   background: rgba(255, 255, 255, .97);
   backdrop-filter: blur(8px);
   border-top: 1px solid var(--line);
@@ -269,7 +269,7 @@ a { color: var(--brand); }
 .row-actions { display: flex; gap: 8px; margin-top: 10px; }
 .row-actions .btn { flex: 1; }
 
-.time-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; max-height: 208px; overflow-y: auto; padding: 2px; }
+.time-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; max-height: 208px; overflow-y: auto; padding: 2px; }
 .time-btn {
   padding: 9px 2px; border-radius: 11px; border: 1px solid var(--line); background: #fff;
   font-weight: 800; font-size: 13.5px; font-variant-numeric: tabular-nums; color: var(--ink);
@@ -289,3 +289,17 @@ a { color: var(--brand); }
   box-shadow: 0 6px 18px rgba(184, 145, 47, .22);
 }
 a.btn { text-decoration: none; }
+
+.plan { border: 1px solid var(--line); border-radius: 16px; padding: 12px; background: #fff; margin-bottom: 10px; }
+.plan-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.plan-title { font-weight: 800; }
+.plan-bar { height: 7px; border-radius: 99px; background: var(--brand-soft); margin: 9px 0 8px; overflow: hidden; }
+.plan-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--brand), var(--brand-2)); border-radius: 99px; }
+.plan-bar.gold i { background: linear-gradient(90deg, #C9A227, var(--gold)); }
+.sess { display: flex; align-items: center; gap: 9px; padding: 8px 0; border-top: 1px solid var(--line); }
+.sess:first-child { border-top: 0; }
+.sess .tick { width: 24px; height: 24px; flex: 0 0 24px; border-radius: 8px; border: 1.6px solid #CFD6E2; display: grid; place-items: center; font-size: 13px; color: #fff; }
+.sess.done .tick { background: var(--ok); border-color: var(--ok); }
+.sess .s-name { flex: 1; min-width: 0; font-size: 15px; }
+.sess.done .s-name { text-decoration: line-through; color: var(--muted); }
+.sess .s-price { font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--muted); }

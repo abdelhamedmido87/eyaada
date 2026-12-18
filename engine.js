@@ -171,7 +171,8 @@
       },
       patients: [],
       appointments: [],
-      payments: []
+      payments: [],
+      plans: []
     };
   }
 
@@ -211,6 +212,7 @@
         price: round2(num(a.price, 0)),
         status: STATUS[a.status] ? a.status : 'waiting',
         notes: String(a.notes || ''),
+        planItemId: String(a.planItemId || ''),
         createdAt: a.createdAt || new Date().toISOString()
       };
     }).filter(function (a) { return a.date && a.time; });
@@ -227,8 +229,32 @@
       };
     }).filter(function (p) { return p.amount > 0; });
 
+    out.plans = (Array.isArray(s.plans) ? s.plans : []).map(function (pl) {
+      return {
+        id: pl.id || uid('pl'),
+        patientId: pl.patientId || '',
+        title: String(pl.title || 'خطة علاج').trim(),
+        status: pl.status === 'done' ? 'done' : 'active',
+        createdAt: pl.createdAt || todayISO(),
+        notes: String(pl.notes || ''),
+        items: (Array.isArray(pl.items) ? pl.items : []).map(function (it) {
+          return {
+            id: it.id || uid('it'),
+            name: String(it.name || '').trim() || 'جلسة',
+            price: round2(num(it.price, 0)),
+            status: it.status === 'done' ? 'done' : 'todo',
+            doneAt: String(it.doneAt || ''),
+            note: String(it.note || ''),
+            paid: round2(num(it.paid, 0))
+          };
+        })
+      };
+    }).filter(function (pl) { return pl.patientId; });
+
     var byId = {};
     out.patients.forEach(function (p) { byId[p.id] = p; });
+    out.plans.forEach(function (pl) { if (!byId[pl.patientId]) pl.patientId = ''; });
+    out.plans = out.plans.filter(function (pl) { return pl.patientId; });
     out.appointments.forEach(function (a) { if (a.patientId && !byId[a.patientId]) a.patientId = ''; });
     out.payments.forEach(function (p) { if (p.patientId && !byId[p.patientId]) p.patientId = ''; });
     return out;
@@ -283,10 +309,44 @@
       .sort(function (a, b) { return toMinutes(a.time) - toMinutes(b.time); });
   }
 
+  function plansOf(store, patientId) {
+    return (store.plans || []).filter(function (pl) { return pl.patientId === patientId; })
+      .sort(function (a, b) { return String(b.createdAt).localeCompare(String(a.createdAt)); });
+  }
+
+  function planItemById(store, itemId) {
+    var hit = null;
+    (store.plans || []).forEach(function (pl) {
+      pl.items.forEach(function (it) { if (it.id === itemId) hit = { plan: pl, item: it }; });
+    });
+    return hit;
+  }
+
+  function planProgress(plan) {
+    var total = plan.items.length;
+    var done = plan.items.filter(function (it) { return it.status === 'done'; }).length;
+    var remainingValue = plan.items.filter(function (it) { return it.status !== 'done'; })
+      .reduce(function (s, it) { return s + it.price; }, 0);
+    return { total: total, done: done, left: total - done, pct: total ? Math.round(done * 100 / total) : 0, remainingValue: round2(remainingValue) };
+  }
+
+  function activePlans(store) {
+    return (store.plans || []).filter(function (pl) { return pl.status === 'active'; });
+  }
+
+  /* كل التكاليف: جلسات الخطة المتعملة + المواعيد اللي مش مربوطة بجلسة */
   function patientBalance(store, patientId) {
     var charged = 0, paid = 0;
+    var linkedAppt = {};
+    store.appointments.forEach(function (a) { if (a.planItemId) linkedAppt[a.id] = true; });
+    (store.plans || []).forEach(function (pl) {
+      if (pl.patientId !== patientId) return;
+      pl.items.forEach(function (it) { if (it.status === 'done') charged += it.price; });
+    });
     store.appointments.forEach(function (a) {
-      if (a.patientId === patientId && (a.status === 'done' || a.status === 'in')) charged += a.price;
+      if (a.patientId !== patientId) return;
+      if (a.planItemId) return;
+      if (a.status === 'done' || a.status === 'in') charged += a.price;
     });
     store.payments.forEach(function (p) { if (p.patientId === patientId) paid += p.amount; });
     return { charged: round2(charged), paid: round2(paid), remaining: round2(charged - paid) };
@@ -295,7 +355,13 @@
   function totals(store, today) {
     var t = today || todayISO();
     var charged = 0, paid = 0, collectedToday = 0;
-    store.appointments.forEach(function (a) { if (a.status === 'done' || a.status === 'in') charged += a.price; });
+    store.appointments.forEach(function (a) {
+      if (a.planItemId) return;
+      if (a.status === 'done' || a.status === 'in') charged += a.price;
+    });
+    (store.plans || []).forEach(function (pl) {
+      pl.items.forEach(function (it) { if (it.status === 'done') charged += it.price; });
+    });
     store.payments.forEach(function (p) {
       paid += p.amount;
       if (p.date === t) collectedToday += p.amount;
@@ -515,6 +581,18 @@
       res.payments++;
     });
 
+    inc.plans.forEach(function (pl) {
+      var pid = pMap[pl.patientId] || pl.patientId || '';
+      if (!pid || !out.patients.some(function (x) { return x.id === pid; })) return;
+      var dup = out.plans.some(function (x) { return x.patientId === pid && x.title === pl.title && x.createdAt === pl.createdAt; });
+      if (dup) { res.skipped++; return; }
+      var npl = JSON.parse(JSON.stringify(pl));
+      npl.patientId = pid;
+      if (out.plans.some(function (x) { return x.id === npl.id; })) npl.id = uid('pl');
+      out.plans.push(npl);
+      res.plans = (res.plans || 0) + 1;
+    });
+
     return { store: out, added: res };
   }
 
@@ -522,7 +600,8 @@
     return {
       patients: (st.patients || []).length,
       appointments: (st.appointments || []).length,
-      payments: (st.payments || []).length
+      payments: (st.payments || []).length,
+      plans: (st.plans || []).length
     };
   }
 
@@ -537,6 +616,7 @@
     defaultStore: defaultStore, normalizeStore: normalizeStore, load: load, save: save,
     patientById: patientById, patientByPhone: patientByPhone, findOrCreatePatient: findOrCreatePatient,
     apptsOf: apptsOf, apptsOn: apptsOn, patientBalance: patientBalance, totals: totals,
+    plansOf: plansOf, planItemById: planItemById, planProgress: planProgress, activePlans: activePlans,
     dayStats: dayStats, freeSlots: freeSlots, nextFreeTime: nextFreeTime,
     servicePrice: servicePrice, statusLabel: statusLabel, isClosed: isClosed, nextOpenDay: nextOpenDay,
     exportJSON: exportJSON, importJSON: importJSON, encodeCode: encodeCode, decodeCode: decodeCode,

@@ -70,6 +70,7 @@
   var ICON = {
     today: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 11h18"/></svg>',
     cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18M8 15h3"/></svg>',
+    follow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M4 12h13M4 17h7"/><path d="M17.5 15.5l2 2 3-3.5"/></svg>',
     people: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.4"/><path d="M2.8 20c.6-3.4 3.2-5.4 6.2-5.4s5.6 2 6.2 5.4"/><path d="M16.5 5.4a3.2 3.2 0 010 6M18 20c-.2-1.7-.7-3.1-1.6-4.2 2.4.3 4.2 1.9 4.6 4.2"/></svg>',
     gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M4.5 7.2l2 1.2M17.5 15.6l2 1.2M4.5 16.8l2-1.2M17.5 8.4l2-1.2"/></svg>',
     plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
@@ -93,6 +94,7 @@
     var items = [
       ['today', 'النهاردة', ICON.today],
       ['schedule', 'المواعيد', ICON.cal],
+      ['follow', 'متابعة', ICON.follow],
       ['patients', 'المرضى', ICON.people],
       ['settings', 'الإعدادات', ICON.gear]
     ];
@@ -110,6 +112,7 @@
     var html = '<div class="shell">';
     if (ui.view === 'today') html += headerHTML(store.settings.doctorName || 'عيادة الأسنان', E.fmtDateFull(E.todayISO()));
     else if (ui.view === 'schedule') html += headerHTML('المواعيد', E.dayPhrase(ui.date));
+    else if (ui.view === 'follow') html += headerHTML('متابعة', 'خطط العلاج والفلوس ومواعيد بكرة');
     else if (ui.view === 'patients') html += headerHTML('المرضى', E.toAr(store.patients.length) + ' مريض');
     else if (ui.view === 'settings') html += headerHTML('الإعدادات', 'بيانات العيادة والنسخ الاحتياطي');
     else if (ui.view === 'patient') {
@@ -121,6 +124,7 @@
     html += '<main class="main">';
     if (ui.view === 'today') html += todayHTML();
     else if (ui.view === 'schedule') html += scheduleHTML();
+    else if (ui.view === 'follow') html += followHTML();
     else if (ui.view === 'patients') html += patientsHTML();
     else if (ui.view === 'settings') html += settingsHTML();
     else if (ui.view === 'patient') html += patientHTML();
@@ -269,6 +273,8 @@
   }
 
   /* ---------- حجز موعد ---------- */
+  var pendingPlanItem = '';
+
   function openBooking(presetDate) {
     var t = E.todayISO();
     var b = {
@@ -401,8 +407,10 @@
         price: E.round2(price),
         status: 'waiting',
         notes: byId('bk-notes').value.trim(),
+        planItemId: pendingPlanItem || '',
         createdAt: new Date().toISOString()
       });
+      pendingPlanItem = '';
       persist();
       closeModal();
       ui.date = b.date;
@@ -474,6 +482,8 @@
       '<button class="btn" data-act="edit-patient" data-id="' + p.id + '">تعديل البيانات</button></div>';
 
     if (p.notes) html += '<div class="card mt12"><strong>ملاحظات</strong><p class="small">' + esc(p.notes) + '</p></div>';
+
+    html += plansSectionHTML(p.id);
 
     html += '<div class="list-head"><h2>الزيارات والكشوفات</h2><span class="count">' + E.toAr(appts.length) + '</span></div>';
     html += '<div class="card">' + (appts.length ? appts.map(function (a) {
@@ -621,6 +631,186 @@
 
     html += '<div class="card"><strong>ملاحظة</strong>' +
       '<p class="small muted mt8">البرنامج مش بديل عن السجل الطبي الرسمي، وبيتحفظ على الجهاز بس. خد نسخة احتياطية من الإعدادات كل فترة.</p></div>';
+    html += creditHTML();
+    return html;
+  }
+
+  /* ---------- خطة العلاج ---------- */
+  function planCardHTML(pl) {
+    var pr = E.planProgress(pl);
+    var html = '<div class="plan">' +
+      '<div class="plan-head"><div class="plan-title">' + esc(pl.title) + '</div>' +
+      '<span class="pill ' + (pr.left ? '' : 'done') + '">' + (pr.left ? E.toAr(pr.done) + '/' + E.toAr(pr.total) : 'خلصت') + '</span></div>' +
+      '<div class="plan-bar"><i style="width:' + pr.pct + '%"></i></div>' +
+      '<div class="small muted">' + E.toAr(pr.done) + ' جلسة خلصت · ' + E.toAr(pr.left) + ' فاضلة' + (pr.remainingValue ? ' · ' + money(pr.remainingValue) + ' لسه' : '') + '</div>' +
+      pl.items.map(function (it) {
+        return '<div class="sess ' + (it.status === 'done' ? 'done' : '') + '">' +
+          '<div class="tick">' + (it.status === 'done' ? '✓' : '') + '</div>' +
+          '<div class="s-name">' + esc(it.name) + (it.note ? '<div class="small muted">' + esc(it.note) + '</div>' : '') + '</div>' +
+          '<div class="s-price">' + (it.price ? money(it.price) : '—') + '</div>' +
+          (it.status === 'done'
+            ? '<button class="btn small" data-act="sess-open" data-id="' + it.id + '">⋯</button>'
+            : '<button class="btn small primary" data-act="sess-done" data-id="' + it.id + '">خلصت</button>' +
+              '<button class="btn small" data-act="sess-book" data-id="' + it.id + '">حجز</button>') +
+          '</div>';
+      }).join('') +
+      '<div class="row-actions"><button class="btn small" data-act="sess-add" data-id="' + pl.id + '">+ جلسة</button>' +
+      (pl.items.length && !pl.items.some(function (i) { return i.status !== 'done'; })
+        ? '<button class="btn small" data-act="plan-close" data-id="' + pl.id + '">إغلاق الخطة</button>' : '') +
+      '</div></div>';
+    return html;
+  }
+
+  function plansSectionHTML(patientId) {
+    var plans = E.plansOf(store, patientId);
+    var html = '<div class="list-head"><h2>خطة العلاج</h2><span class="count">' + E.toAr(plans.length) + '</span></div>';
+    if (!plans.length) {
+      html += '<div class="card"><div class="empty"><span class="big-emoji">📋</span><p class="small">مفيش خطة علاج لسه</p>' +
+        '<button class="btn primary mt8" data-act="plan-new" data-id="' + patientId + '">اعمل خطة علاج</button></div></div>';
+      return html;
+    }
+    html += plans.map(planCardHTML).join('');
+    html += '<button class="btn small mt8" data-act="plan-new" data-id="' + patientId + '">+ خطة جديدة</button>';
+    return html;
+  }
+
+  function openPlanNew(patientId) {
+    var p = E.patientById(store, patientId);
+    if (!p) return;
+    openModal('<div class="sheet-head"><h2>خطة علاج — ' + esc(p.name) + '</h2><button class="x big" data-act="close">✕</button></div>' +
+      '<div class="field"><label>اسم الخطة</label><input id="pl-title" value="خطة علاج" placeholder="مثال: علاج عصب + تركيب"></div>' +
+      '<p class="small muted">بعد ما تحفظ الخطة، ضيف الجلسات (الإجراء والسعر) من صفحة المريض.</p>' +
+      '<div class="sheet-actions"><button class="btn primary wide" id="pl-save">حفظ الخطة</button>' +
+      '<button class="btn ghost wide" data-act="close">إلغاء</button></div>');
+    byId('pl-save').addEventListener('click', function () {
+      var title = byId('pl-title').value.trim() || 'خطة علاج';
+      store.plans.push({ id: E.uid('pl'), patientId: patientId, title: title, status: 'active', createdAt: E.todayISO(), notes: '', items: [] });
+      persist(); closeModal(); toast('اتعملت الخطة', 'ok'); render();
+    });
+  }
+
+  function openSessAdd(planId) {
+    var pl = store.plans.filter(function (x) { return x.id === planId; })[0];
+    if (!pl) return;
+    openModal('<div class="sheet-head"><h2>جلسة جديدة</h2><button class="x big" data-act="close">✕</button></div>' +
+      '<div class="field"><label>الإجراء</label><div class="chips" id="ss-svc">' +
+        store.settings.services.map(function (s) { return '<button type="button" class="chip" data-svc="' + esc(s.name) + '">' + esc(s.name) + '</button>'; }).join('') +
+      '</div></div>' +
+      '<div class="field"><label>اسم الجلسة</label><input id="ss-name" placeholder="مثال: حشو ضرس ٦"></div>' +
+      '<div class="field"><label>السعر (ج.م)</label><input id="ss-price" inputmode="decimal" placeholder="0"></div>' +
+      '<div class="sheet-actions"><button class="btn primary wide" id="ss-save">إضافة</button>' +
+      '<button class="btn ghost wide" data-act="close">إلغاء</button></div>');
+    modalEl.addEventListener('click', function (ev) {
+      var sv = ev.target.closest('[data-svc]');
+      if (sv) {
+        byId('ss-name').value = sv.getAttribute('data-svc');
+        var pr = E.servicePrice(store, sv.getAttribute('data-svc'));
+        if (pr) byId('ss-price').value = String(pr);
+      }
+    });
+    byId('ss-save').addEventListener('click', function () {
+      var name = byId('ss-name').value.trim();
+      if (!name) { toast('اكتب اسم الجلسة', 'err'); return; }
+      pl.items.push({ id: E.uid('it'), name: name, price: E.round2(E.num(byId('ss-price').value, 0)), status: 'todo', doneAt: '', note: '', paid: 0 });
+      persist(); closeModal(); toast('اتضافت الجلسة', 'ok'); render();
+    });
+  }
+
+  function openSessDone(itemId) {
+    var hit = E.planItemById(store, itemId);
+    if (!hit) return;
+    var it = hit.item, pl = hit.plan;
+    var p = E.patientById(store, pl.patientId);
+    openModal('<div class="sheet-head"><h2>خلصت: ' + esc(it.name) + '</h2><button class="x big" data-act="close">✕</button></div>' +
+      '<div class="field"><label>المدفوع في الجلسة (ج.م)</label><input id="sd-paid" inputmode="decimal" value="' + (it.price || '') + '"></div>' +
+      '<div class="field"><label>ملاحظة الدكتور</label><textarea id="sd-note" placeholder="مثال: حشو عصب، الجلسة الجاية تركيب"></textarea></div>' +
+      '<div class="sheet-actions"><button class="btn primary wide" id="sd-save">تسجيل الجلسة</button>' +
+      '<button class="btn ghost wide" data-act="close">إلغاء</button></div>');
+    byId('sd-save').addEventListener('click', function () {
+      var paid = E.round2(E.num(byId('sd-paid').value, 0));
+      it.status = 'done';
+      it.doneAt = E.todayISO();
+      it.note = byId('sd-note').value.trim();
+      it.paid = paid;
+      if (paid > 0) {
+        store.payments.push({ id: E.uid('pay'), patientId: pl.patientId, appointmentId: '', amount: paid, date: E.todayISO(), method: 'cash', note: it.name });
+      }
+      if (!pl.items.some(function (x) { return x.status !== 'done'; })) pl.status = 'done';
+      persist(); closeModal();
+      toast('اتسجلت الجلسة' + (paid ? ' ودفع ' + money(paid) : ''), 'ok');
+      render();
+    });
+  }
+
+  function openSessInfo(itemId) {
+    var hit = E.planItemById(store, itemId);
+    if (!hit) return;
+    var it = hit.item;
+    var p = E.patientById(store, hit.plan.patientId);
+    openModal('<div class="sheet-head"><h2>' + esc(it.name) + '</h2><button class="x big" data-act="close">✕</button></div>' +
+      '<div class="preview">' +
+        '<div class="pv-line"><span>الحالة</span><strong>' + (it.status === 'done' ? 'خلصت' : 'فاضلة') + '</strong></div>' +
+        '<div class="pv-line"><span>السعر</span><strong>' + money(it.price) + '</strong></div>' +
+        '<div class="pv-line"><span>المدفوع</span><strong>' + money(it.paid) + '</strong></div>' +
+        (it.doneAt ? '<div class="pv-line"><span>اتعملت في</span><strong>' + E.fmtDate(it.doneAt) + '</strong></div>' : '') +
+        (it.note ? '<div class="pv-line"><span>ملاحظة</span><strong style="text-align:left">' + esc(it.note) + '</strong></div>' : '') +
+      '</div>' +
+      '<div class="sheet-actions">' +
+      (p ? '<button class="btn wide" data-act="wa-follow" data-id="' + p.id + '">واتساب متابعة</button>' : '') +
+      '<button class="btn ghost wide" data-act="sess-undo" data-id="' + it.id + '">رجّعها لفاضلة</button>' +
+      '<button class="btn ghost wide" data-act="close">إغلاق</button></div>');
+  }
+
+  /* ---------- شاشة المتابعة ---------- */
+  function followHTML() {
+    var t = E.todayISO();
+    var plans = E.activePlans(store);
+    var due = store.patients.map(function (p) { return { p: p, b: E.patientBalance(store, p.id) }; })
+      .filter(function (x) { return x.b.remaining > 0; })
+      .sort(function (x, y) { return y.b.remaining - x.b.remaining; });
+    var tomorrow = E.apptsOn(store, E.addDays(t, 1));
+    var dueTotal = due.reduce(function (s, x) { return s + x.b.remaining; }, 0);
+
+    var html = '<div class="hero">' +
+      '<div class="label">متابعة العيادة</div>' +
+      '<div class="big">' + E.toAr(plans.length) + ' خطة شغالة</div>' +
+      '<div class="sub">' + E.toAr(due.length) + ' مريض عليهم فلوس · ' + E.toAr(tomorrow.length) + ' موعد بكرة</div>' +
+      '<div class="hero-row">' +
+        '<div class="mini gold"><span>متأخرات</span><strong>' + money(dueTotal) + '</strong></div>' +
+        '<div class="mini teal"><span>خطط شغالة</span><strong>' + E.toAr(plans.length) + '</strong></div>' +
+      '</div></div>';
+
+    html += '<div class="list-head"><h2>خطط العلاج الشغالة</h2><span class="count">' + E.toAr(plans.length) + '</span></div>';
+    if (!plans.length) {
+      html += '<div class="card"><div class="empty"><span class="big-emoji">📋</span><p class="small">مفيش خطط علاج شغالة. افتح ملف مريض وابدأ خطة.</p></div></div>';
+    } else {
+      html += '<div class="card">' + plans.map(function (pl) {
+        var p = E.patientById(store, pl.patientId);
+        var pr = E.planProgress(pl);
+        return '<div class="patient-row" data-act="open-patient" data-id="' + pl.patientId + '">' +
+          '<div class="avatar">' + esc((p ? p.name : '؟').charAt(0)) + '</div>' +
+          '<div class="body"><div class="name">' + esc(p ? p.name : 'مريض') + '</div>' +
+          '<div class="sub">' + esc(pl.title) + ' · ' + E.toAr(pr.done) + '/' + E.toAr(pr.total) + ' جلسة</div>' +
+          '<div class="plan-bar" style="margin:6px 0 0"><i style="width:' + pr.pct + '%"></i></div></div>' +
+          '<div class="side">' + (pr.remainingValue ? '<span class="pill money">' + money(pr.remainingValue) + '</span>' : '<span class="pill done">خلصت</span>') + '</div></div>';
+      }).join('') + '</div>';
+    }
+
+    html += '<div class="list-head"><h2>فلوس عند المرضى</h2><span class="count">' + money(dueTotal) + '</span></div>';
+    html += '<div class="card">' + (due.length ? due.slice(0, 8).map(function (x) {
+      return '<div class="patient-row" data-act="open-patient" data-id="' + x.p.id + '">' +
+        '<div class="avatar">' + esc(x.p.name.charAt(0)) + '</div>' +
+        '<div class="body"><div class="name">' + esc(x.p.name) + '</div><div class="sub">' + esc(x.p.phone || '') + '</div></div>' +
+        '<div class="side"><span class="pill money">' + money(x.b.remaining) + '</span></div></div>';
+    }).join('') : '<div class="empty"><p class="small">مفيش متأخرات</p></div>') + '</div>';
+
+    html += '<div class="list-head"><h2>مواعيد بكرة</h2><span class="count">' + E.toAr(tomorrow.length) + '</span></div>';
+    html += '<div class="card">' + (tomorrow.length ? tomorrow.map(function (a) {
+      return '<div class="patient-row"><div class="avatar">' + esc(a.name.charAt(0)) + '</div>' +
+        '<div class="body"><div class="name">' + esc(a.name) + '</div><div class="sub">' + E.fmtTime(a.time) + ' · ' + esc(a.service) + '</div></div>' +
+        '<div class="side">' + (a.phone ? '<button class="btn small wa" data-act="wa-confirm" data-id="' + a.id + '">تأكيد</button>' : '') + '</div></div>';
+    }).join('') : '<div class="empty"><p class="small">مفيش مواعيد بكرة</p></div>') + '</div>';
+
     html += creditHTML();
     return html;
   }
@@ -1596,6 +1786,18 @@
         var a = store.appointments.filter(function (x) { return x.id === id; })[0];
         if (a) {
           a.status = el.getAttribute('data-status');
+          if (a.status === 'done' && a.planItemId) {
+            var hit = E.planItemById(store, a.planItemId);
+            if (hit) {
+              hit.item.status = 'done';
+              hit.item.doneAt = E.todayISO();
+              if (hit.item.price && !hit.item.paid) {
+                store.payments.push({ id: E.uid('pay'), patientId: hit.plan.patientId, appointmentId: a.id, amount: hit.item.price, date: E.todayISO(), method: 'cash', note: hit.item.name });
+                hit.item.paid = hit.item.price;
+              }
+              if (!hit.plan.items.some(function (x) { return x.status !== 'done'; })) hit.plan.status = 'done';
+            }
+          }
           if (a.status === 'done' && a.patientId) {
             var b = E.patientBalance(store, a.patientId);
             if (a.price > 0 && b.remaining >= a.price) {
@@ -1626,6 +1828,53 @@
         persist(); ui.view = 'patients'; ui.patientId = ''; toast('اتحذف المريض'); render(); break;
       }
       case 'edit-patient': openEditPatient(id); break;
+      case 'plan-new': openPlanNew(id); break;
+      case 'sess-add': openSessAdd(id); break;
+      case 'sess-done': openSessDone(id); break;
+      case 'sess-open': openSessInfo(id); break;
+      case 'sess-book': {
+        var hb = E.planItemById(store, id);
+        if (!hb) return;
+        pendingPlanItem = id;
+        closeModal();
+        openBooking(E.todayISO());
+        var nEl2 = byId('bk-name'), phEl2 = byId('bk-phone'), pEl = byId('bk-price');
+        var p2 = E.patientById(store, hb.plan.patientId);
+        if (p2 && nEl2) { nEl2.value = p2.name; }
+        if (p2 && phEl2) { phEl2.value = p2.phone; }
+        if (pEl) pEl.value = String(hb.item.price || '');
+        break;
+      }
+      case 'sess-undo': {
+        var hu = E.planItemById(store, id);
+        if (hu) {
+          hu.item.status = 'todo';
+          hu.item.doneAt = '';
+          hu.plan.status = 'active';
+          persist(); closeModal(); toast('رجعت لفاضلة'); render();
+        }
+        break;
+      }
+      case 'plan-close': {
+        var pc = store.plans.filter(function (x) { return x.id === id; })[0];
+        if (pc) { pc.status = 'done'; persist(); toast('اتقفلت الخطة', 'ok'); render(); }
+        break;
+      }
+      case 'wa-follow': {
+        var fp = E.patientById(store, id);
+        if (!fp || !fp.phone) { toast('مفيش رقم', 'err'); return; }
+        var plans2 = E.plansOf(store, fp.id).filter(function (x) { return x.status === 'active'; });
+        var next = '';
+        if (plans2.length) {
+          var nx = plans2[0].items.filter(function (x) { return x.status !== 'done'; })[0];
+          if (nx) next = 'الجلسة الجاية: ' + nx.name + '.';
+        }
+        var s3 = store.settings;
+        var msg = 'أهلاً ' + fp.name + '،\n\nشكراً لزيارتك ' + s3.clinicName + '.\n' + next +
+          (s3.phone ? '\nللاستفسار أو تغيير الموعد: ' + s3.phone : '') + '\n\nسلامتك.';
+        window.open(waLink(fp.phone, msg), '_blank');
+        break;
+      }
       case 'wa-confirm': waConfirm(id); break;
       case 'wa-clinic': {
         var cw = store.settings.whatsapp || store.settings.phone || '';
