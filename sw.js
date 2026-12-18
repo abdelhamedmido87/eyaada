@@ -1,5 +1,5 @@
 /* عيادة د. عمرو — خدمة العمل بدون إنترنت */
-var CACHE = 'eyaada-v6';
+var CACHE = 'eyaada-v7';
 var ASSETS = [
   './', './index.html', './styles.css?v=6', './engine.js?v=6', './app.js?v=6',
   './manifest.webmanifest', './icon-192.png', './icon-512.png',
@@ -7,7 +7,13 @@ var ASSETS = [
 ];
 
 self.addEventListener('install', function (e) {
-  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(ASSETS); }).then(function () { return self.skipWaiting(); }));
+  e.waitUntil(caches.open(CACHE).then(function (c) {
+    return Promise.all(ASSETS.map(function (url) {
+      return fetch(new Request(url, { cache: 'reload' })).then(function (res) {
+        if (res && (res.ok || res.type === 'opaque')) return c.put(url, res);
+      }).catch(function () { });
+    }));
+  }).then(function () { return self.skipWaiting(); }));
 });
 
 self.addEventListener('activate', function (e) {

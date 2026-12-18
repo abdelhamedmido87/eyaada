@@ -167,11 +167,19 @@
     return acts.join('');
   }
 
+  function timeHTML(t) {
+    var m = E.toMinutes(t);
+    var h = Math.floor(m / 60), mm = m % 60;
+    var suffix = h < 12 ? 'ص' : 'م';
+    var h12 = h % 12 === 0 ? 12 : h % 12;
+    return E.toAr(h12) + ':' + E.toAr(('0' + mm).slice(-2)) + '<small>' + suffix + '</small>';
+  }
+
   function apptRowHTML(a) {
     var cls = 'appt' + (a.status === 'done' ? ' is-done' : '') + (a.status === 'cancelled' || a.status === 'noshow' ? ' is-cancelled' : '');
     var pillCls = a.status === 'waiting' ? 'wait' : a.status === 'in' ? 'in' : a.status === 'done' ? 'done' : 'cancel';
     return '<div class="' + cls + '">' +
-      '<div class="time">' + E.fmtTime(a.time).replace(' ', '<small>').replace('</small>', '') + '</div>' +
+      '<div class="time">' + timeHTML(a.time) + '</div>' +
       '<div class="body">' +
         '<div class="name">' + esc(a.name) + ' <span class="pill ' + pillCls + '">' + esc(E.statusLabel(a.status)) + '</span></div>' +
         '<div class="meta"><span>' + esc(a.service) + '</span>' +
