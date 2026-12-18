@@ -1035,6 +1035,9 @@
   var DRIVE_NAME = 'eyaada-backup.json';
   var driveToken = null;
   var driveExp = 0;
+  var SHEET_SCOPE = 'https://www.googleapis.com/auth/spreadsheets.readonly';
+  var sheetToken = null;
+  var sheetExp = 0;
   var driveTimer = null;
 
   function driveState() { return store.settings.driveState || 'off'; }
@@ -1653,7 +1656,12 @@
     if (!id) { toast('الصق لينك الشيت الأول في الإعدادات', 'err'); return; }
     toast('بجيب الحجوزات من جوجل…');
     try {
-      var tk = await driveAuth(true, 'https://www.googleapis.com/auth/spreadsheets.readonly');
+      var tk = (sheetToken && Date.now() < sheetExp - 60000) ? sheetToken : null;
+      if (!tk) {
+        try { tk = await driveAuth(false, SHEET_SCOPE); }
+        catch (e0) { tk = await driveAuth(true, SHEET_SCOPE); }
+        if (tk) { sheetToken = tk; sheetExp = Date.now() + 50 * 60 * 1000; }
+      }
       var r = await fetch('https://sheets.googleapis.com/v4/spreadsheets/' + id + '/values/A1:Z2000?valueRenderOption=FORMATTED_VALUE', {
         headers: { Authorization: 'Bearer ' + tk }
       });
