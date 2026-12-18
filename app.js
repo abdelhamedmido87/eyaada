@@ -217,12 +217,12 @@
         '<button class="btn small" data-act="go-schedule">المواعيد</button></div></div>';
     }
 
-    html += '<div class="list-head"><h2>مواعيد النهاردة</h2><span class="count">' + E.toAr(list.length) + '</span></div>';
+    html += '<div class="list-head"><h2>مواعيد النهاردة</h2><span class="count">' + E.toAr(list.length) + ' موعد</span></div>';
     html += '<div class="card">' + (list.length ? list.map(apptRowHTML).join('') :
       '<div class="empty"><span class="big-emoji">🦷</span><p>مفيش مواعيد النهاردة</p><p class="small">اضغط «حجز موعد» وابدأ.</p></div>') + '</div>';
 
     if (tm.length) {
-      html += '<div class="list-head"><h2>مواعيد بكرة</h2><span class="count">' + E.toAr(tm.length) + '</span></div>';
+      html += '<div class="list-head"><h2>مواعيد بكرة</h2><span class="count">' + E.toAr(tm.length) + ' موعد</span></div>';
       html += '<div class="card">' + tm.map(function (a) {
         return '<div class="patient-row"><div class="avatar">' + esc(a.name.trim().charAt(0)) + '</div>' +
           '<div class="body"><div class="name">' + esc(a.name) + '</div><div class="sub">' + E.fmtTime(a.time) + ' · ' + esc(a.service) + '</div></div>' +
@@ -265,7 +265,7 @@
       '<input type="date" id="date-jump" value="' + ui.date + '" style="border:1px solid var(--line);border-radius:11px;padding:8px;background:#fff;max-width:150px">' +
       '</div>';
 
-    html += '<div class="list-head"><h2>مواعيد ' + esc(E.dayPhrase(ui.date)) + '</h2><span class="count">' + E.toAr(list.length) + '</span></div>';
+    html += '<div class="list-head"><h2>مواعيد ' + esc(E.dayPhrase(ui.date)) + '</h2><span class="count">' + E.toAr(list.length) + ' موعد</span></div>';
     html += '<div class="card">' + (list.length ? list.map(apptRowHTML).join('') :
       '<div class="empty"><span class="big-emoji">📅</span><p>اليوم ده فاضي</p></div>') + '</div>';
     html += creditHTML();
@@ -485,7 +485,7 @@
 
     html += plansSectionHTML(p.id);
 
-    html += '<div class="list-head"><h2>الزيارات والكشوفات</h2><span class="count">' + E.toAr(appts.length) + '</span></div>';
+    html += '<div class="list-head"><h2>الزيارات والكشوفات</h2><span class="count">' + E.toAr(appts.length) + ' زيارة</span></div>';
     html += '<div class="card">' + (appts.length ? appts.map(function (a) {
       var pillCls = a.status === 'waiting' ? 'wait' : a.status === 'in' ? 'in' : a.status === 'done' ? 'done' : 'cancel';
       return '<div class="appt ' + (a.status === 'done' ? 'is-done' : '') + '">' +
@@ -498,7 +498,7 @@
     }).join('') : '<div class="empty"><p class="small">مفيش زيارات مسجلة</p></div>') + '</div>';
 
     if (pays.length) {
-      html += '<div class="list-head"><h2>المدفوعات</h2><span class="count">' + E.toAr(pays.length) + '</span></div>';
+      html += '<div class="list-head"><h2>المدفوعات</h2><span class="count">' + E.toAr(pays.length) + ' دفعة</span></div>';
       html += '<div class="card">' + pays.map(function (x) {
         return '<div class="patient-row"><div class="body"><div class="name">' + money(x.amount) + '</div>' +
           '<div class="sub">' + E.fmtDate(x.date) + (x.note ? ' · ' + esc(x.note) : '') + '</div></div>' +
@@ -646,7 +646,7 @@
       pl.items.map(function (it) {
         return '<div class="sess ' + (it.status === 'done' ? 'done' : '') + '">' +
           '<div class="tick">' + (it.status === 'done' ? '✓' : '') + '</div>' +
-          '<div class="s-name">' + esc(it.name) + (it.note ? '<div class="small muted">' + esc(it.note) + '</div>' : '') + '</div>' +
+          '<div class="s-name"><span class="s-t">' + esc(it.name) + '</span>' + (it.note ? '<div class="small muted">' + esc(it.note) + '</div>' : '') + '</div>' +
           '<div class="s-price">' + (it.price ? money(it.price) : '—') + '</div>' +
           (it.status === 'done'
             ? '<button class="btn small" data-act="sess-open" data-id="' + it.id + '">⋯</button>'
@@ -663,7 +663,7 @@
 
   function plansSectionHTML(patientId) {
     var plans = E.plansOf(store, patientId);
-    var html = '<div class="list-head"><h2>خطة العلاج</h2><span class="count">' + E.toAr(plans.length) + '</span></div>';
+    var html = '<div class="list-head"><h2>خطة العلاج</h2><span class="count">' + E.toAr(plans.length) + ' خطة</span></div>';
     if (!plans.length) {
       html += '<div class="card"><div class="empty"><span class="big-emoji">📋</span><p class="small">مفيش خطة علاج لسه</p>' +
         '<button class="btn primary mt8" data-act="plan-new" data-id="' + patientId + '">اعمل خطة علاج</button></div></div>';
@@ -780,7 +780,7 @@
         '<div class="mini teal"><span>خطط شغالة</span><strong>' + E.toAr(plans.length) + '</strong></div>' +
       '</div></div>';
 
-    html += '<div class="list-head"><h2>خطط العلاج الشغالة</h2><span class="count">' + E.toAr(plans.length) + '</span></div>';
+    html += '<div class="list-head"><h2>خطط العلاج الشغالة</h2><span class="count">' + E.toAr(plans.length) + ' خطة</span></div>';
     if (!plans.length) {
       html += '<div class="card"><div class="empty"><span class="big-emoji">📋</span><p class="small">مفيش خطط علاج شغالة. افتح ملف مريض وابدأ خطة.</p></div></div>';
     } else {
@@ -804,7 +804,7 @@
         '<div class="side"><span class="pill money">' + money(x.b.remaining) + '</span></div></div>';
     }).join('') : '<div class="empty"><p class="small">مفيش متأخرات</p></div>') + '</div>';
 
-    html += '<div class="list-head"><h2>مواعيد بكرة</h2><span class="count">' + E.toAr(tomorrow.length) + '</span></div>';
+    html += '<div class="list-head"><h2>مواعيد بكرة</h2><span class="count">' + E.toAr(tomorrow.length) + ' موعد</span></div>';
     html += '<div class="card">' + (tomorrow.length ? tomorrow.map(function (a) {
       return '<div class="patient-row"><div class="avatar">' + esc(a.name.charAt(0)) + '</div>' +
         '<div class="body"><div class="name">' + esc(a.name) + '</div><div class="sub">' + E.fmtTime(a.time) + ' · ' + esc(a.service) + '</div></div>' +
