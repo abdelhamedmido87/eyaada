@@ -171,6 +171,14 @@
     return acts.join('');
   }
 
+  function freeWord(n) {
+    if (!n) return 'مفيش أوقات فاضية';
+    if (n === 1) return 'وقت فاضي واحد';
+    if (n === 2) return 'وقتين فاضيين';
+    if (n <= 10) return E.toAr(n) + ' أوقات فاضية';
+    return E.toAr(n) + ' وقت فاضي';
+  }
+
   function timeHTML(t) {
     var m = E.toMinutes(t);
     var h = Math.floor(m / 60), mm = m % 60;
@@ -202,8 +210,9 @@
     var html = '<div class="hero">' +
       '<div class="label">مواعيد النهاردة — ' + E.fmtDateFull(t) + '</div>' +
       '<div class="big">' + (st.total ? E.toAr(st.total) + ' موعد' : 'مفيش مواعيد') + '</div>' +
-      '<div class="sub">' + (st.waiting ? E.toAr(st.waiting) + ' منتظر · ' : '') + (st.in ? E.toAr(st.in) + ' داخل · ' : '') +
-        E.toAr(st.done) + ' خلص' + (st.cancelled ? ' · ' + E.toAr(st.cancelled) + ' ملغي' : '') + '</div>' +
+      '<div class="sub">' + (st.total === 0 ? 'لسه مفيش حجز النهاردة' :
+        (st.waiting ? E.toAr(st.waiting) + ' منتظر · ' : '') + (st.in ? E.toAr(st.in) + ' داخل · ' : '') +
+        E.toAr(st.done) + ' خلص' + (st.cancelled ? ' · ' + E.toAr(st.cancelled) + ' ملغي' : '')) + '</div>' +
       '<div class="hero-row">' +
         '<div class="mini teal"><span>محصّل النهاردة</span><strong>' + money(E.totals(store, t).collectedToday) + '</strong></div>' +
         '<div class="mini gold"><span>كشوفات النهاردة</span><strong>' + money(st.doneValue) + '</strong></div>' +
@@ -327,7 +336,7 @@
       var info = byId('bk-slot-info');
       if (info) {
         var free = E.freeSlots(store, b.date, t).filter(function (s) { return !s.past; }).length;
-        info.textContent = free ? '— ' + E.toAr(free) + ' أوقات فاضية' : '— مفيش أوقات فاضية';
+        info.textContent = '— ' + freeWord(free);
       }
     }
     refreshSlots();
