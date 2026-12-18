@@ -826,7 +826,7 @@
       '<div class="field"><label>مواعيد العمل</label><input id="st-hours" value="' + esc(s.hours) + '"></div>' +
       '<div class="two"><div class="field"><label>تليفون العيادة</label><input id="st-phone" type="tel" inputmode="tel" value="' + esc(s.phone) + '" placeholder="يتكتب على الجهاز بس"></div>' +
       '<div class="field"><label>واتساب العيادة</label><input id="st-wa" type="tel" inputmode="tel" value="' + esc(s.whatsapp) + '" placeholder="نفس الرقم عادة"></div></div>' +
-      '<p class="small muted">الرقم بيتخزن على الجهاز ده بس، ومش بيتحط في الكود العام.</p>' +
+      '<p class="small muted">الرقم ده بيظهر للمرضى في رسائل الواتساب وفي صفحة «عن المركز». تقدر تغيّره من هنا في أي وقت.</p>' +
       '</div>';
 
     html += '<div class="row-actions" style="margin-bottom:10px">' +
