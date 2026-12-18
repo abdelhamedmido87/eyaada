@@ -1,9 +1,9 @@
 /* عيادة د. عمرو — خدمة العمل بدون إنترنت */
-var CACHE = 'eyaada-v5';
+var CACHE = 'eyaada-v6';
 var ASSETS = [
-  './', './index.html', './styles.css?v=5', './engine.js?v=5', './app.js?v=5',
+  './', './index.html', './styles.css?v=6', './engine.js?v=6', './app.js?v=6',
   './manifest.webmanifest', './icon-192.png', './icon-512.png',
-  './icon-maskable-512.png', './icon-mark.png', './apple-touch-icon.png', './favicon.ico', './favicon-32.png'
+  './icon-maskable-512.png', './icon-mark.png', './mido.jpg', './apple-touch-icon.png', './favicon.ico', './favicon-32.png'
 ];
 
 self.addEventListener('install', function (e) {

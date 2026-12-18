@@ -593,7 +593,7 @@
   /* ---------- عن التطبيق ---------- */
   function devHTML() {
     var html = '<div class="hero" style="text-align:center">' +
-      '<div class="dev-photo">ع</div>' +
+      '<img class="dev-photo" src="mido.jpg" alt="عبد الحميد صلاح">' +
       '<div class="big" style="font-size:25px">عبد الحميد صلاح</div>' +
       '<div class="sub mt8">صاحب التطبيق</div>' +
       '</div>';
