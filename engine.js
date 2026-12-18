@@ -157,7 +157,7 @@
         whatsapp: '01154282400',
         closedDays: [5],
         openTime: '16:00',
-        closeTime: '22:00',
+        closeTime: '23:00',
         slot: 20,
         reminders: true,
         services: JSON.parse(JSON.stringify(DEFAULT_SERVICES)),
@@ -394,7 +394,8 @@
     var st = store.settings;
     if (isClosed(store, date)) return [];
     var start = toMinutes(st.openTime || '16:00');
-    var end = toMinutes(st.closeTime || '22:00');
+    var end = toMinutes(st.closeTime || '23:00');
+    if (end > 23 * 60) end = 23 * 60;
     var step = Math.max(5, Math.round(num(st.slot, 20)));
     if (end <= start) end = start + 240;
     var taken = {};

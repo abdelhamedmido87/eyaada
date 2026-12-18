@@ -296,7 +296,7 @@
       }
       var slots = E.freeSlots(store, b.date, t);
       var html = slots.map(function (s) {
-        return '<button type="button" class="time-btn ' + (b.time === s.time ? 'on' : '') + (s.past ? ' past' : '') + '" data-time="' + s.time + '">' + E.toAr(s.time) + '</button>';
+        return '<button type="button" class="time-btn ' + (b.time === s.time ? 'on' : '') + (s.past ? ' past' : '') + '" data-time="' + s.time + '">' + E.fmtTime(s.time) + '</button>';
       }).join('');
       return html || '<p class="small muted">مفيش أوقات فاضية في اليوم ده — غيّر اليوم أو قلّل مدة الموعد من الإعدادات.</p>';
     }
@@ -325,7 +325,10 @@
       var wrap = byId('bk-slots');
       if (wrap) wrap.innerHTML = slotGrid();
       var info = byId('bk-slot-info');
-      if (info) info.textContent = '(' + E.toAr(E.freeSlots(store, b.date, t).filter(function (s) { return !s.past; }).length) + ' فاضي)';
+      if (info) {
+        var free = E.freeSlots(store, b.date, t).filter(function (s) { return !s.past; }).length;
+        info.textContent = free ? '— ' + E.toAr(free) + ' أوقات فاضية' : '— مفيش أوقات فاضية';
+      }
     }
     refreshSlots();
 
