@@ -1496,6 +1496,8 @@
     if (!s) return '';
     var m = s.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
     if (m) return m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2);
+    m = s.match(/(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})/);
+    if (m) return m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2);
     m = s.match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);
     if (!m) return '';
     var a = Number(m[1]), b = Number(m[2]);
@@ -1523,8 +1525,8 @@
   function parseSheetTime(raw) {
     var s = cleanCell(raw);
     if (!s) return '';
-    var pm = /(pm|p\.m|م\b|مساء)/i.test(s);
-    var am = /(am|a\.m|ص\b|صباح)/i.test(s);
+    var pm = /(pm|p\.m|مساء|م(\s|$))/i.test(s);
+    var am = /(am|a\.m|صباح|ص(\s|$))/i.test(s);
     var m = s.match(/(\d{1,2}):(\d{2})/);
     if (!m) {
       m = s.match(/(?:^|\s)(\d{1,2})(?:\s|$)/);
