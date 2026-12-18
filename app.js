@@ -201,7 +201,7 @@
     var tm = E.apptsOn(store, E.addDays(t, 1));
     var html = '<div class="hero">' +
       '<div class="label">مواعيد النهاردة — ' + E.fmtDateFull(t) + '</div>' +
-      '<div class="big">' + E.toAr(st.total) + (st.total === 1 ? ' موعد' : ' موعد') + '</div>' +
+      '<div class="big">' + (st.total ? E.toAr(st.total) + ' موعد' : 'مفيش مواعيد') + '</div>' +
       '<div class="sub">' + (st.waiting ? E.toAr(st.waiting) + ' منتظر · ' : '') + (st.in ? E.toAr(st.in) + ' داخل · ' : '') +
         E.toAr(st.done) + ' خلص' + (st.cancelled ? ' · ' + E.toAr(st.cancelled) + ' ملغي' : '') + '</div>' +
       '<div class="hero-row">' +
@@ -773,8 +773,8 @@
 
     var html = '<div class="hero">' +
       '<div class="label">متابعة العيادة</div>' +
-      '<div class="big">' + E.toAr(plans.length) + ' خطة شغالة</div>' +
-      '<div class="sub">' + E.toAr(due.length) + ' مريض عليهم فلوس · ' + E.toAr(tomorrow.length) + ' موعد بكرة</div>' +
+      '<div class="big">' + (plans.length ? E.toAr(plans.length) + ' خطة شغالة' : 'مفيش خطط شغالة') + '</div>' +
+      '<div class="sub">' + (due.length ? E.toAr(due.length) + ' مريض عليهم فلوس' : 'مفيش متأخرات') + ' · ' + (tomorrow.length ? E.toAr(tomorrow.length) + ' موعد بكرة' : 'مفيش مواعيد بكرة') + '</div>' +
       '<div class="hero-row">' +
         '<div class="mini gold"><span>متأخرات</span><strong>' + money(dueTotal) + '</strong></div>' +
         '<div class="mini teal"><span>خطط شغالة</span><strong>' + E.toAr(plans.length) + '</strong></div>' +
