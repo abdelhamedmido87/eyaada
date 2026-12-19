@@ -11,6 +11,73 @@
      وكل جهاز عيادة بيكتب كود العيادة مرة واحدة ويتخزن محليًا. */
   var DEMO_MODE = true;
 
+  /* ---------- صوت تنبيه الحجز الجديد ---------- */
+  var SOUND_KEY = 'eyaada_sound';
+  var NEWSEEN_KEY = 'eyaada_newseen';
+  var audioCtx = null;
+
+  function soundOn() {
+    try { var v = localStorage.getItem(SOUND_KEY); return v === null ? true : v === '1'; } catch (e) { return true; }
+  }
+  function soundSet(on) { try { localStorage.setItem(SOUND_KEY, on ? '1' : '0'); } catch (e) { } }
+
+  function audioReady() {
+    if (audioCtx) return audioCtx;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    try { audioCtx = new AC(); } catch (e) { audioCtx = null; }
+    return audioCtx;
+  }
+  /* لازم لمسة من المستخدم مرة واحدة على iOS قبل ما يسمح بالصوت */
+  function audioUnlock() {
+    var c = audioReady();
+    if (!c) return;
+    try { if (c.state === 'suspended') c.resume(); } catch (e) { }
+    try {
+      var b = c.createBuffer(1, 1, 22050);
+      var s = c.createBufferSource();
+      s.buffer = b; s.connect(c.destination); s.start(0);
+    } catch (e) { }
+  }
+  /* رنة قصيرة: نغمتين خفيفين (~0.4 ثانية) */
+  function beep(vol) {
+    var c = audioReady();
+    if (!c) return false;
+    try { if (c.state === 'suspended') c.resume(); } catch (e) { }
+    var t0 = c.currentTime + 0.02;
+    var amp = typeof vol === 'number' ? vol : 0.22;
+    [0, 0.2].forEach(function (off, i) {
+      var o = c.createOscillator();
+      var g = c.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(i ? 1175 : 880, t0 + off);
+      g.gain.setValueAtTime(0.0001, t0 + off);
+      g.gain.exponentialRampToValueAtTime(amp, t0 + off + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + off + 0.17);
+      o.connect(g); g.connect(c.destination);
+      o.start(t0 + off); o.stop(t0 + off + 0.19);
+    });
+    return true;
+  }
+  /* رنة مرة واحدة بس لكل حجز جديد (مش كل مرة التطبيق يفتح) */
+  function newBookingBeep(rows) {
+    var fresh = (rows || []).filter(function (r) { return !r.dup; });
+    if (!fresh.length) return 0;
+    var seen = {};
+    try { seen = JSON.parse(localStorage.getItem(NEWSEEN_KEY) || '{}'); } catch (e) { seen = {}; }
+    var n = 0;
+    fresh.forEach(function (r) {
+      var k = r.date + '|' + (r.time || '') + '|' + E.phoneKey(r.phone || '') + '|' + E.normName(r.name || '');
+      if (!seen[k]) { seen[k] = 1; n++; }
+    });
+    if (!n) return 0;
+    try { localStorage.setItem(NEWSEEN_KEY, JSON.stringify(seen)); } catch (e) { }
+    if (soundOn()) beep();
+    return n;
+  }
+  document.addEventListener('pointerdown', audioUnlock, { once: true });
+  document.addEventListener('touchstart', audioUnlock, { once: true, passive: true });
+
   var ui = {
     view: 'today',
     date: E.todayISO(),
@@ -301,14 +368,17 @@
     return E.toAr(h12) + ':' + E.toAr(('0' + mm).slice(-2)) + '<small>' + suffix + '</small>';
   }
 
-  function apptRowHTML(a) {
+  function apptRowHTML(a, clash) {
+    clash = clash || [];
     var cls = 'appt' + (a.status === 'done' ? ' is-done' : '') + (a.status === 'cancelled' || a.status === 'noshow' ? ' is-cancelled' : '');
     var pillCls = a.status === 'waiting' ? 'wait' : a.status === 'in' ? 'in' : a.status === 'done' ? 'done' : 'cancel';
+    var clashPill = clash.length ? ' <span class="pill" style="background:#FDECE6;color:#B4471F;border:1px solid #F0C0BC">تعارض</span>' : '';
     return '<div class="' + cls + '">' +
       '<div class="time">' + timeHTML(a.time) + '</div>' +
       '<div class="body">' +
-        '<div class="name">' + esc(a.name) + ' <span class="pill ' + pillCls + '">' + esc(E.statusLabel(a.status)) + '</span></div>' +
-        '<div class="meta"><span>' + esc(a.service) + '</span>' +
+        '<div class="name">' + esc(a.name) + ' <span class="pill ' + pillCls + '">' + esc(E.statusLabel(a.status)) + '</span>' + clashPill + '</div>' +
+        '<div class="meta">' + (clash.length ? '<span style="color:#B4471F">مع: ' + esc(clash.join('، ')) + '</span>' : '') +
+          '<span>' + esc(a.service) + '</span>' +
           (a.price ? '<span>' + money(a.price) + '</span>' : '') +
           (a.phone ? '<span>' + esc(a.phone) + '</span>' : '') +
         '</div>' +
@@ -379,6 +449,10 @@
       html += '<div class="card newpulse" style="border-color:#E8C97A;background:#FFFBF0">' +
         '<strong>فيه ' + E.toAr(ui.pendingRows.length) + ' حجز جديد مستني على الفورم</strong>' +
         '<p class="small muted">حد حجز من الفورم ولسه ماتضافش في المواعيد.</p>' +
+        (function () {
+          var n = (ui.pendingRows || []).filter(function (r) { return !r.dup && r.clash && r.clash.length; }).length;
+          return n ? '<p class="small" style="color:#B4471F">فيه ' + E.toAr(n) + ' حجز منهم على نفس ميعاد موعد موجود.</p>' : '';
+        })() +
         '<div class="row-actions"><button class="btn small primary" data-act="pending-open">راجع الحجوزات</button>' +
         '<button class="btn small" data-act="online-pull">تحديث الحجوزات</button></div></div>';
     }
@@ -391,8 +465,17 @@
         '<button class="btn small" data-act="go-schedule">المواعيد</button></div></div>';
     }
 
+    var clashList = list.filter(function (a) { return clashNames(list, a).length; });
+    if (clashList.length) {
+      html += '<div class="card" style="border-color:#F0C0BC;background:#FFF6F5">' +
+        '<strong>فيه تعارض في المواعيد</strong>' +
+        '<p class="small muted">' + E.toAr(clashList.length) + ' موعد على نفس الميعاد: ' +
+        esc(clashList.slice(0, 3).map(function (a) { return E.fmtTime(a.time) + ' — ' + a.name; }).join(' · ')) +
+        (clashList.length > 3 ? ' …' : '') + '</p></div>';
+    }
+
     html += '<div class="list-head"><h2>مواعيد النهاردة</h2><span class="count">' + E.toAr(list.length) + ' موعد</span></div>';
-    html += '<div class="card">' + (list.length ? list.map(apptRowHTML).join('') :
+    html += '<div class="card">' + (list.length ? list.map(function (a) { return apptRowHTML(a, clashNames(list, a)); }).join('') :
       '<div class="empty"><span class="big-emoji">🦷</span><p>مفيش مواعيد النهاردة</p><p class="small">اضغط «حجز موعد» وابدأ.</p></div>') + '</div>';
 
     if (tm.length) {
@@ -440,7 +523,7 @@
       '</div>';
 
     html += '<div class="list-head"><h2>مواعيد ' + esc(E.dayPhrase(ui.date)) + '</h2><span class="count">' + E.toAr(list.length) + ' موعد</span></div>';
-    html += '<div class="card">' + (list.length ? list.map(apptRowHTML).join('') :
+    html += '<div class="card">' + (list.length ? list.map(function (a) { return apptRowHTML(a, clashNames(list, a)); }).join('') :
       '<div class="empty"><span class="big-emoji">📅</span><p>اليوم ده فاضي</p></div>') + '</div>';
     html += creditHTML();
     return html;
@@ -1081,6 +1164,13 @@
       (s.lastBackup ? '<p class="small muted mt8">آخر نسخة على الجهاز: ' + E.fmtDate(s.lastBackup) + '</p>' : '') +
       '</div>';
 
+    html += '<div class="card">' +
+      '<div class="list-head" style="margin-top:0"><h2>صوت تنبيه الحجز الجديد</h2></div>' +
+      '<p class="small muted">رنة قصيرة أول ما حجز جديد يوصل من الفورم — مرة واحدة لكل حجز، مش كل ما تفتح التطبيق. لو التطبيق مقفول، الصوت مايشتغلش على الآيفون؛ الحجز بيظهر أول ما تفتح التطبيق.</p>' +
+      '<div class="row-actions"><button class="btn ' + (soundOn() ? 'primary' : '') + '" data-act="sound-toggle">' +
+        (soundOn() ? 'الصوت شغال — اضغط للإطفاء' : 'الصوت مقفول — اضغط للتشغيل') + '</button>' +
+      '<button class="btn" data-act="sound-test">جرّب الرنة</button></div></div>';
+
     html += installCardHTML();
 
     html += '<div class="card"><div class="list-head" style="margin-top:0"><h2>عن البرنامج</h2></div>' +
@@ -1268,6 +1358,7 @@
       var fresh = marked.filter(function (r) { return !r.dup; });
       ui.pendingRows = fresh.length ? marked : null;
       if (fresh.length) {
+        newBookingBeep(marked);
         toast('فيه ' + E.toAr(fresh.length) + ' حجز جديد على الشيت — اضغط للمراجعة');
         if (ui.view === 'today') render();
       }
@@ -1390,6 +1481,7 @@
         store.settings.onlineLastPull = new Date().toISOString();
         E.save(store);
         try { localStorage.setItem('eyaada.feedChecked', '1'); } catch (e2) { }
+        if (fresh.length) newBookingBeep(marked);
         if (fresh.length) toast('فيه ' + E.toAr(fresh.length) + ' حجز جديد من الفورم — اضغط للمراجعة');
       }
     } catch (e) {
@@ -1973,6 +2065,7 @@
   }
 
   function markExisting(rows) {
+    var batch = {};
     return rows.map(function (r) {
       var dup = store.appointments.some(function (a) {
         return a.date === r.date && (r.time ? a.time === r.time : true) &&
@@ -1980,42 +2073,80 @@
       });
       r.dup = dup;
       if (!r.time) r.time = E.nextFreeTime(store, r.date);
+      r.clash = [];
+      if (!dup) {
+        store.appointments.forEach(function (a) {
+          if (a.date === r.date && a.time === r.time && a.status !== 'cancelled') r.clash.push(a.name);
+        });
+        var bk = r.date + '|' + r.time;
+        if (batch[bk]) batch[bk].forEach(function (n) { r.clash.push(n); });
+        batch[bk] = (batch[bk] || []).concat([r.name]);
+      }
       return r;
     });
   }
 
+  /* مين مع مين: أسماء المواعيد التانية على نفس اليوم والساعة */
+  function clashNames(list, a) {
+    var out = [];
+    (list || []).forEach(function (b) {
+      if (b.id !== a.id && b.date === a.date && b.time === a.time && b.status !== 'cancelled') out.push(b.name);
+    });
+    return out;
+  }
+
   function showOnlinePreview(rows, source) {
     var fresh = rows.filter(function (r) { return !r.dup; });
+    var clashes = fresh.filter(function (r) { return r.clash && r.clash.length; });
     ui.onlineRows = rows;
     var html = '<div class="sheet-head"><h2>حجوزات من ' + esc(source) + '</h2><button class="x big" data-act="close">✕</button></div>' +
       '<p class="small">' + (fresh.length
         ? 'لقيت ' + E.toAr(rows.length) + ' حجز في الفورم، منهم ' + E.toAr(fresh.length) + ' جديد' + (rows.length - fresh.length ? ' و' + E.toAr(rows.length - fresh.length) + ' موجود عندك بالفعل' : '') + '.'
         : 'لقيت ' + E.toAr(rows.length) + ' حجز في الفورم، وكلهم موجودين عندك بالفعل.') + '</p>' +
+      (clashes.length ? '<div class="card" style="border-color:#F0C0BC;background:#FFF6F5;padding:10px;margin-bottom:8px">' +
+        '<strong class="small">فيه ' + E.toAr(clashes.length) + ' حجز على نفس ميعاد موعد موجود</strong>' +
+        '<p class="small muted" style="margin:4px 0 0">مش هيتلغى — هيتسجل بالميعاد اللي المريض اختاره، والعيادة تقرر.</p></div>' : '') +
       '<div class="preview" style="margin-bottom:10px">' + rows.slice(0, 40).map(function (r) {
-        return '<div class="pv-line"><span>' + esc(r.name) + ' · ' + E.fmtDate(r.date) + ' ' + E.fmtTime(r.time) + '</span>' +
-          '<strong>' + (r.dup ? 'موجود' : esc(r.service)) + '</strong></div>';
+        var cl = r.dup ? [] : (r.clash || []);
+        return '<div class="pv-line"><span>' + esc(r.name) + ' · ' + E.fmtDate(r.date) + ' ' + E.fmtTime(r.time) +
+          (cl.length ? '<br><span class="small" style="color:#B4471F">تعارض مع: ' + esc(cl.join('، ')) + '</span>' : '') + '</span>' +
+          '<strong>' + (r.dup ? 'موجود' : (cl.length ? '<span class="pill" style="background:#FDECE6;color:#B4471F;border:1px solid #F0C0BC">تعارض</span>' : esc(r.service))) + '</strong></div>';
       }).join('') + '</div>' +
       (rows.length > 40 ? '<p class="small muted">معروض أول ٤٠ صف بس.</p>' : '') +
       '<div class="sheet-actions">' +
-      (fresh.length ? '<button class="btn primary wide" data-act="online-add">ضيف ' + E.toAr(fresh.length) + ' حجز جديد</button>' : '') +
+      (fresh.length ? '<button class="btn primary wide" data-act="online-add">ضيف ' + E.toAr(fresh.length) + ' حجز جديد' + (clashes.length ? ' (فيه تعارض)' : '') + '</button>' : '') +
       '<button class="btn ghost wide" data-act="close">إلغاء</button></div>';
     openModal(html, 'tall');
   }
 
   function addOnlineRows() {
     var rows = (ui.onlineRows || []).filter(function (r) { return !r.dup; });
-    var added = 0;
+    var clashRows = rows.filter(function (r) { return r.clash && r.clash.length; });
+    if (!clashRows.length) { addOnlineRowsNow(); return; }
+    openModal('<div class="sheet-head"><h2>تأكيد التعارض</h2><button class="x big" data-act="close">✕</button></div>' +
+      '<p class="small">' + E.toAr(clashRows.length) + ' حجز جاي على نفس ميعاد موعد موجود:</p>' +
+      '<div class="preview" style="margin-bottom:10px">' + clashRows.map(function (r) {
+        return '<div class="pv-line"><span>' + esc(r.name) + ' · ' + E.fmtTime(r.time) + '</span>' +
+          '<strong class="small" style="color:#B4471F">مع: ' + esc(r.clash.join('، ')) + '</strong></div>';
+      }).join('') + '</div>' +
+      '<p class="small muted">لو أكدت، الحجز هيتسجل بالميعاد اللي المريض اختاره، والاتنين هيبانوا على نفس الساعة في «النهاردة».</p>' +
+      '<div class="sheet-actions"><button class="btn primary wide" data-act="online-add-yes">أيوه، سجّل التعارض</button>' +
+      '<button class="btn ghost wide" data-act="close">رجوع</button></div>', 'tall');
+  }
+
+  function addOnlineRowsNow() {
+    var rows = (ui.onlineRows || []).filter(function (r) { return !r.dup; });
+    var added = 0, conflicted = 0;
     rows.forEach(function (r) {
       var f = E.findOrCreatePatient(store, r.name, r.phone);
-      var clash = store.appointments.some(function (a) {
-        return a.date === r.date && a.time === r.time && a.status !== 'cancelled';
-      });
-      var time = clash ? E.nextFreeTime(store, r.date) : r.time;
+      var time = r.time || E.nextFreeTime(store, r.date);
+      var clash = (r.clash || []).slice();
+      if (clash.length) conflicted++;
       store.appointments.push({
         id: E.uid('a'), patientId: f.patient.id, name: r.name, phone: r.phone,
         date: r.date, time: time, service: r.service,
         price: E.servicePrice(store, r.service), status: 'waiting',
-        notes: r.notes || '', createdAt: new Date().toISOString()
+        notes: r.notes || '', conflictWith: clash, createdAt: new Date().toISOString()
       });
       added++;
     });
@@ -2025,7 +2156,7 @@
     ui.onlineRows = null;
     ui.pendingRows = null;
     closeModal();
-    toast('اتضاف ' + E.toAr(added) + ' حجز من الفورم', 'ok');
+    toast('اتضاف ' + E.toAr(added) + ' حجز من الفورم' + (conflicted ? ' — فيه ' + E.toAr(conflicted) + ' تعارض' : ''), 'ok');
     render();
   }
 
@@ -2432,6 +2563,9 @@
       case 'pending-open': if (ui.pendingRows) showOnlinePreview(ui.pendingRows, 'الفورم'); break;
       case 'online-csv': onlineCsv(); break;
       case 'online-add': addOnlineRows(); break;
+      case 'online-add-yes': addOnlineRowsNow(); break;
+      case 'sound-toggle': soundSet(!soundOn()); render(); toast(soundOn() ? 'الصوت شغال' : 'الصوت مقفول', 'ok'); break;
+      case 'sound-test': audioUnlock(); if (beep(0.3)) toast('دي الرنة اللي هتسمعها', 'ok'); else toast('المتصفح مش بيسمح بالصوت دلوقتي', 'err'); break;
       case 'online-clear': store.settings.onlineNew = 0; persist(true); render(); break;
       case 'copy-form': {
         var u = store.settings.formUrl || '';
@@ -2507,6 +2641,13 @@
     }
     setTimeout(function () { driveSyncOnOpen(false); }, 2500);
     setTimeout(function () { feedAutoCheck(); }, 1200);
+    /* يسحب كل ٩٠ ثانية وهو مفتوح، عشان الرنة تطلع أول ما الحجز يوصل */
+    setInterval(function () {
+      if (document.visibilityState === 'visible' && navigator.onLine && feedUrlNow()) feedAutoCheck();
+    }, 90000);
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible' && navigator.onLine && feedUrlNow()) feedAutoCheck();
+    });
     setTimeout(function () { sheetAutoCheck(); }, 2500);
     setInterval(function () {
       fireReminders();
