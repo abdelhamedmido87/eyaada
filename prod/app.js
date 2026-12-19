@@ -1218,26 +1218,53 @@
   /* ---------- الإعدادات ---------- */
 
   /* ---------- إشعارات الموبايل (OneSignal) ---------- */
-  var pushState = { ready: false, perm: false, sub: false, err: '' };
+  var pushState = { ready: false, perm: false, sub: false, id: '', err: '', checking: false };
+
+  function pushReadState() {
+    if (!window.OneSignal) return false;
+    try {
+      pushState.ready = true;
+      var N = window.OneSignal.Notifications;
+      pushState.perm = !!(N && N.permission);
+      var ps = window.OneSignal.User && window.OneSignal.User.PushSubscription;
+      pushState.id = (ps && ps.id) ? String(ps.id) : '';
+      pushState.sub = !!pushState.id;
+    } catch (e) { pushState.err = String(e).slice(0, 80); }
+    return pushState.sub;
+  }
 
   function pushStatusText() {
     if (!pushSupported()) return 'المتصفح ده مش بيدعم الإشعارات (زي المتصفح اللي جوه واتساب أو فيسبوك). افتح التطبيق من Chrome أو سفاري.';
     if (isIOS() && !isStandalone()) return 'على الآيفون: ضيف التطبيق على الشاشة الرئيسية الأول، وبعدين فعّل الإشعارات من هنا.';
     if (!pushState.ready) return 'جاري تجهيز الإشعارات… لو فضلت كده، متصفحك مش بيدعمها.';
     var nat = (typeof Notification !== 'undefined') ? Notification.permission : '';
-    if (nat === 'denied' || (nat === '' && pushState.perm === false)) return 'الإشعارات مرفوضة. فعّلها من إعدادات الموبايل: الإعدادات ← الإشعارات ← التطبيق ده ← السماح.';
+    if (nat === 'denied') return 'الإشعارات مرفوضة. فعّلها من إعدادات الموبايل: الإعدادات ← الإشعارات ← التطبيق ده ← السماح.';
     if (nat === 'default') return 'لسه محتاج موافقتك على الإشعارات — اضغط «فعّل الإشعارات» تحت.';
     if (pushState.sub) return 'الإشعارات مفعّلة على الجهاز ده. هيوصلك تنبيه أول ما حجز جديد يدخل.';
-    return 'الإشعارات لسه مش مفعّلة على الجهاز ده.';
+    return 'المتصفح مسموح، بس الجهاز لسه مش متسجل عندنا. اضغط «فعّل الإشعارات» تاني، ولو فضلت الحالة كده ابعتلي كود التسجيل اللي تحت.';
+  }
+
+  function pushDiagText() {
+    if (!pushState.ready) return 'حالة التسجيل: لسه بتجرب';
+    if (pushState.sub) return 'كود التسجيل: ' + pushState.id.slice(0, 8) + '…';
+    return 'حالة التسجيل: مفيش كود اشتراك على الجهاز ده' + (pushState.err ? ' (' + pushState.err + ')' : '');
   }
 
   function pushRefresh() {
-    if (!window.OneSignal) return;
-    try {
-      pushState.ready = true;
-      pushState.perm = !!(window.OneSignal.Notifications && window.OneSignal.Notifications.permission);
-      pushState.sub = !!(window.OneSignal.User && window.OneSignal.User.PushSubscription && window.OneSignal.User.PushSubscription.optedIn);
-    } catch (e) { pushState.err = String(e).slice(0, 60); }
+    pushReadState();
+    if (ui.view === 'settings') render();
+    if (pushState.sub || pushState.checking) return;
+    pushState.checking = true;
+    var tries = 0;
+    var iv = setInterval(function () {
+      tries++;
+      var ok = pushReadState();
+      if (ok || tries >= 8) {
+        clearInterval(iv);
+        pushState.checking = false;
+        if (ui.view === 'settings') render();
+      }
+    }, 2000);
   }
 
   function pushSupported() {
@@ -1252,8 +1279,11 @@
     if (OS && OS.Notifications && typeof OS.Notifications.requestPermission === 'function') {
       try {
         OS.Notifications.requestPermission().then(function (ok) {
+          if (ok && OS.User && OS.User.PushSubscription && typeof OS.User.PushSubscription.optIn === 'function') {
+            try { OS.User.PushSubscription.optIn(); } catch (e) { }
+          }
           pushRefresh();
-          toast(ok ? 'اتفعّلت الإشعارات على الجهاز ده' : 'الإشعارات مرفوضة — فعّلها من إعدادات الموبايل', ok ? 'ok' : 'err');
+          toast(ok ? 'الإشعارات اتفعّلت — بجّهز التسجيل' : 'الإشعارات مرفوضة — فعّلها من إعدادات الموبايل', ok ? 'ok' : 'err');
           render();
         }, function () { toast('مش قادر أطلب إذن الإشعارات — جرّب تقفل التطبيق وتفتحه', 'err'); });
       } catch (e) { toast('مش قادر أطلب إذن الإشعارات', 'err'); }
@@ -1270,6 +1300,7 @@
       '<div class="row-actions">' +
       '<button class="btn primary" data-act="push-enable">فعّل الإشعارات على الجهاز ده</button>' +
       '<button class="btn" data-act="push-refresh">تحديث الحالة</button></div>' +
+      '<p class="small muted mt8" id="push-diag" style="font-size:11px;opacity:.7">' + esc(pushDiagText()) + '</p>' +
       (pushState.sub ? '<p class="small muted mt8">لو عايز توقفها: من إعدادات الموبايل.</p>' : '') +
       '</div>';
   }
@@ -2882,7 +2913,18 @@
       navigator.serviceWorker.register('sw.js').catch(function () { });
     }
     if (window.OneSignalDeferred) {
-      window.OneSignalDeferred.push(function () { pushRefresh(); if (ui.view === 'settings') render(); });
+      window.OneSignalDeferred.push(function () {
+        /* لو المتصفح مسموح والجهاز مش متسجل، نسجّله تلقائي من غير ما نزعّج حد */
+        try {
+          var OS = window.OneSignal;
+          if (OS && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+            var ps = OS.User && OS.User.PushSubscription;
+            if (ps && !ps.id && typeof ps.optIn === 'function') ps.optIn();
+          }
+        } catch (e) { }
+        pushRefresh();
+        if (ui.view === 'settings') render();
+      });
     }
     setTimeout(function () { pushRefresh(); }, 3000);
     setTimeout(function () { driveSyncOnOpen(false); }, 2500);
