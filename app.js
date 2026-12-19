@@ -16,7 +16,9 @@
     pendingImport: null,
     deferredPrompt: null,
     onlineRows: null,
-    pendingRows: null
+    pendingRows: null,
+    feedErr: null,
+    feedBusy: false
   };
 
   var appEl = document.getElementById('app');
@@ -219,7 +221,15 @@
         '<div class="mini gold"><span>كشوفات النهاردة</span><strong>' + money(st.doneValue) + '</strong></div>' +
       '</div></div>';
 
-    if (!(ui.pendingRows && ui.pendingRows.length) && sheetIdFrom(store.settings.sheetUrl) && !sheetTokLoad()) {
+    if (!(ui.pendingRows && ui.pendingRows.length) && ui.feedErr && feedUrlNow()) {
+      html += '<div class="card" style="border-color:#F0C0BC;background:#FFF6F5">' +
+        '<strong>الحجوزات مش بتتسحب</strong>' +
+        '<p class="small muted">' + esc(ui.feedErr) + '</p>' +
+        '<div class="row-actions"><button class="btn small primary" data-act="online-pull">جرّب تاني</button>' +
+        '<button class="btn small" data-act="go-settings">الإعدادات</button></div></div>';
+    }
+
+    if (!(ui.pendingRows && ui.pendingRows.length) && !feedUrlNow() && sheetIdFrom(store.settings.sheetUrl) && !sheetTokLoad()) {
       html += '<div class="card" style="border-color:#CBE0F8;background:#F4F9FF">' +
         '<strong>حجوزات الفورم</strong>' +
         '<p class="small muted">اضغط لتسحب حجوزات الشيت الجديدة (محتاج تسجيل دخول بحساب العيادة أول مرة).</p>' +
@@ -887,17 +897,21 @@
       '</div>';
 
     html += '<div class="card">' +
-      '<div class="list-head" style="margin-top:0"><h2>الحجز أونلاين (جوجل)</h2></div>' +
-      '<p class="small muted">اعمل Google Form للعيادة، وخلّي إجاباته تروح على Google Sheet خاص. الصق لينكات الاتنين هنا، والبرنامج يسحب الحجوزات الجديدة ويحوّلها مواعيد من غير تكرار.</p>' +
-      '<div class="field" style="margin-top:10px"><label>لينك الفورم (للمرضى)</label><input id="st-form" value="' + esc(s.formUrl || '') + '" placeholder="https://forms.gle/..."></div>' +
-      '<div class="field"><label>لينك الشيت (الإجابات)</label><input id="st-sheet" value="' + esc(s.sheetUrl || '') + '" placeholder="https://docs.google.com/spreadsheets/d/..."></div>' +
+      '<div class="list-head" style="margin-top:0"><h2>حجوزات الفورم</h2></div>' +
+      '<p class="small muted">الصق «لينك الحجوزات» اللي جالك من العيادة مرة واحدة وخلاص. البرنامج بيسحب الحجوزات الجديدة لوحده أول ما تفتحه والنت شغال، من غير أي تسجيل دخول بجوجل.</p>' +
+      '<div class="field" style="margin-top:10px"><label>لينك الحجوزات</label><input id="st-feed" dir="ltr" value="' + esc(s.feedUrl || '') + '" placeholder="https://script.google.com/macros/s/.../exec?t=..."></div>' +
       '<div class="row-actions">' +
-        '<button class="btn small primary" data-act="online-pull">سحب الحجوزات من الشيت</button>' +
+        '<button class="btn small primary" data-act="online-pull">تحديث الحجوزات دلوقتي</button>' +
         '<button class="btn small" data-act="online-csv">استيراد ملف CSV</button></div>' +
       (s.onlineLastPull ? '<p class="small muted mt8">آخر سحب: ' + E.fmtDate(String(s.onlineLastPull).slice(0, 10)) + '</p>' : '') +
+      '<div class="field" style="margin-top:10px"><label>لينك الفورم (للمرضى)</label><input id="st-form" dir="ltr" value="' + esc(s.formUrl || '') + '" placeholder="https://forms.gle/..."></div>' +
       (s.formUrl ? '<div class="row-actions"><button class="btn small wa" data-act="copy-form">نسخ لينك الفورم</button>' +
         '<button class="btn small" data-act="wa-form">إرسال اللينك واتساب</button></div>' : '') +
-      '<p class="small muted mt8">بيانات المرضى بتتخزن على جهاز العيادة ده وفي شيت العيادة على جوجل بس. الشيت يفضل خاص ومش منشور. أول مرة حد يسحب الحجوزات من جهاز جديد، لازم يسجل دخول بحساب العيادة على جوجل ويوافق على قراءة الشيت مرة واحدة. وبعد كده البرنامج بيسحب الحجوزات الجديدة لوحده أول ما تفتحه والنت شغال.</p>' +
+      '<details class="mt12"><summary class="small muted">الطريقة القديمة (قراءة الشيت بحساب جوجل)</summary>' +
+        '<p class="small muted">لو مفيش لينك حجوزات، تقدر تقرا الشيت مباشرة. أول مرة على جهاز جديد هتسجل دخول بحساب العيادة وتوافق على قراءة الشيت.</p>' +
+        '<div class="field"><label>لينك الشيت (الإجابات)</label><input id="st-sheet" dir="ltr" value="' + esc(s.sheetUrl || '') + '" placeholder="https://docs.google.com/spreadsheets/d/..."></div>' +
+        '<button class="btn small" data-act="online-pull">سحب الحجوزات من الشيت</button></details>' +
+      '<p class="small muted mt8">بيانات المرضى بتتخزن على جهاز العيادة ده وفي شيت العيادة على جوجل بس. الشيت يفضل خاص ومش منشور. لينك الحجوزات بيقرا الشيت من غير أي تسجيل دخول، وبيسمح بالقراءة بس (مفيش كتابة من اللينك). أي حد معاه اللينك يقدر يقرا الحجوزات، فخليه في العيادة بس. والبرنامج بيسحب الحجوزات الجديدة لوحده أول ما تفتحه والنت شغال.</p>' +
       '</div>';
 
     html += '<div class="card">' +
@@ -942,7 +956,8 @@
     s.slot = Math.max(5, Math.round(E.num(byId('st-slot').value, s.slot)));
     if (byId('st-closed')) s.closedDays = [Number(byId('st-closed').value)];
     s.formUrl = byId('st-form').value.trim();
-    s.sheetUrl = byId('st-sheet').value.trim();
+    if (byId('st-feed')) s.feedUrl = byId('st-feed').value.trim();
+    if (byId('st-sheet')) s.sheetUrl = byId('st-sheet').value.trim();
 
     var names = [].slice.call(document.querySelectorAll('#sv-list [data-sv]'));
     var services = [];
@@ -1103,6 +1118,75 @@
       }
     } catch (e) { }
   }
+  /* ---------- لينك الحجوزات (جسر Apps Script) ---------- */
+  function feedUrlNow() { return String(store.settings.feedUrl || '').trim(); }
+
+  function feedFetch(url) {
+    return new Promise(function (resolve, reject) {
+      var cb = '__feed' + String(Date.now()).slice(-6) + Math.floor(Math.random() * 1000);
+      var done = false;
+      var sc = document.createElement('script');
+      sc.src = url + (url.indexOf('?') >= 0 ? '&' : '?') + 'cb=' + cb;
+      sc.async = true;
+      var timer = setTimeout(function () { finish(new Error('timeout')); }, 15000);
+      function finish(err, data) {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        try { delete window[cb]; } catch (e) { window[cb] = undefined; }
+        if (sc.parentNode) sc.parentNode.removeChild(sc);
+        if (err) reject(err); else resolve(data);
+      }
+      window[cb] = function (d) { finish(null, d); };
+      sc.onerror = function () { finish(new Error('net')); };
+      document.head.appendChild(sc);
+    });
+  }
+
+  function feedTable(j) {
+    if (!j || typeof j !== 'object') throw new Error('bad');
+    if (j.ok === false) throw new Error(j.error === 'unauthorized' ? 'token' : 'bad');
+    var out = [['الاسم', 'التليفون', 'الخدمة', 'التاريخ', 'الساعة']];
+    (j.rows || []).forEach(function (r) {
+      out.push([r.name || '', r.phone || '', r.service || '', r.date || '', r.time || '']);
+    });
+    return out;
+  }
+
+  function feedErrMsg(e) {
+    var m = (e && e.message) || '';
+    if (m === 'token') return 'لينك الحجوزات مش مظبوط (التوكن غلط أو اتغير). خد اللينك الصح من العيادة والصقه في الإعدادات.';
+    if (m === 'timeout') return 'النت بطيء والسحب ماخلصش. جرّب تاني.';
+    if (m === 'net') return 'مش قادر أوصل للينك. اتأكد إن النت شغال وإن اللينك متلصق صح.';
+    return 'مش قادر أسحب الحجوزات دلوقتي. اتأكد من اللينك والنت وجرّب تاني.';
+  }
+
+  async function feedAutoCheck() {
+    var u = feedUrlNow();
+    if (!u || !navigator.onLine || ui.feedBusy) return;
+    ui.feedBusy = true;
+    try {
+      var j = await feedFetch(u);
+      var parsed = rowsToBookings(feedTable(j));
+      ui.feedErr = null;
+      if (!parsed.ok) { ui.feedErr = parsed.error; }
+      else {
+        var marked = markExisting(parsed.rows);
+        var fresh = marked.filter(function (r) { return !r.dup; });
+        ui.pendingRows = fresh.length ? marked : null;
+        store.settings.onlineLastPull = new Date().toISOString();
+        E.save(store);
+        if (fresh.length) {
+          toast('فيه ' + E.toAr(fresh.length) + ' حجز جديد من الفورم — اضغط للمراجعة');
+        }
+      }
+    } catch (e) {
+      ui.feedErr = feedErrMsg(e);
+    }
+    ui.feedBusy = false;
+    if (ui.view === 'today' && !modalEl.innerHTML) render();
+  }
+
   var driveTimer = null;
 
   function driveState() { return store.settings.driveState || 'off'; }
@@ -1713,13 +1797,47 @@
   }
 
   async function onlinePull() {
+    if (byId('st-feed') && byId('st-feed').value.trim() !== String(store.settings.feedUrl || '')) {
+      store.settings.feedUrl = byId('st-feed').value.trim();
+      if (byId('st-form')) store.settings.formUrl = byId('st-form').value.trim();
+      E.save(store);
+    }
     if (byId('st-sheet') && byId('st-sheet').value !== store.settings.sheetUrl) {
       store.settings.sheetUrl = byId('st-sheet').value.trim();
       if (byId('st-form')) store.settings.formUrl = byId('st-form').value.trim();
       E.save(store);
     }
+    var fu = feedUrlNow();
+    if (fu) {
+      if (!navigator.onLine) { toast('محتاج نت عشان أسحب الحجوزات من الفورم', 'err'); return; }
+      toast('بجيب الحجوزات…');
+      try {
+        var jf = await feedFetch(fu);
+        var pf = rowsToBookings(feedTable(jf));
+        ui.feedErr = null;
+        if (!pf.ok) { toast(pf.error, 'err'); return; }
+        var mk = markExisting(pf.rows);
+        var fr = mk.filter(function (r) { return !r.dup; });
+        store.settings.onlineLastPull = new Date().toISOString();
+        E.save(store);
+        if (!fr.length) {
+          ui.pendingRows = null;
+          toast('مفيش حجوزات جديدة — كله متسجل عندك (' + E.toAr(mk.length) + ' حجز في الفورم)', 'ok');
+          render();
+          return;
+        }
+        ui.pendingRows = mk;
+        showOnlinePreview(mk, 'الفورم');
+        render();
+      } catch (e) {
+        ui.feedErr = feedErrMsg(e);
+        toast(ui.feedErr, 'err');
+        render();
+      }
+      return;
+    }
     var id = sheetIdFrom(store.settings.sheetUrl);
-    if (!id) { toast('ظبط حساب العيادة الأول: الصق لينك شيت العيادة في الإعدادات', 'err'); return; }
+    if (!id) { toast('ظبط حساب العيادة الأول: الصق لينك الحجوزات في الإعدادات', 'err'); return; }
     toast('بجيب الحجوزات من جوجل…');
     try {
       var tk = sheetTokLoad();
@@ -2125,7 +2243,7 @@
     ui.deferredPrompt = ev;
   });
 
-  window.addEventListener('online', function () { if (driveState() === 'active') driveSyncOnOpen(true); sheetAutoCheck(); });
+  window.addEventListener('online', function () { if (driveState() === 'active') driveSyncOnOpen(true); feedAutoCheck(); sheetAutoCheck(); });
 
   /* ---------- بدء التشغيل ---------- */
   function init() {
@@ -2134,7 +2252,8 @@
       navigator.serviceWorker.register('sw.js').catch(function () { });
     }
     setTimeout(function () { driveSyncOnOpen(false); }, 2500);
-    setTimeout(function () { sheetAutoCheck(); }, 1500);
+    setTimeout(function () { feedAutoCheck(); }, 1200);
+    setTimeout(function () { sheetAutoCheck(); }, 2500);
     setInterval(function () {
       fireReminders();
       if (ui.view === 'today' && !modalEl.innerHTML) render();
