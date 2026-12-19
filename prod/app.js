@@ -21,6 +21,11 @@
     document.documentElement.setAttribute('dir', en ? 'ltr' : 'rtl');
   }
   var TR = {
+    'لو مفيش لينك حجوزات، تقدر تقرا الشيت مباشرة. أول مرة على جهاز جديد هتسجل دخول بحساب العيادة وتوافق على قراءة الشيت.': 'If there\'s no bookings link, you can read the sheet directly. The first time on a new device you sign in with the clinic account and allow reading the sheet.',
+    'لينك الشيت (الإجابات)': 'Sheet link (responses)',
+    'سحب الحجوزات من الشيت': 'Pull bookings from the sheet',
+    'بيانات المرضى بتتخزن على جهاز العيادة ده وفي شيت العيادة على جوجل بس. الشيت يفضل خاص ومش منشور. لينك الحجوزات بيقرا الشيت من غير أي تسجيل دخول، وبيسمح بالقراءة بس (مفيش كتابة من اللينك). أي حد معاه اللينك يقدر يقرا الحجوزات، فخليه في العيادة بس. والبرنامج بيسحب الحجوزات الجديدة لوحده أول ما تفتحه والنت شغال.': 'Patient data is stored on this clinic device and in the clinic\'s Google Sheet only. Keep the sheet private and unpublished. The bookings link reads the sheet with no sign-in and allows reading only (no writing through the link). Anyone with the link can read the bookings, so keep it inside the clinic. The app pulls new bookings by itself as soon as you open it with a connection.',
+    'حشو ضرس': 'Filling',
     'اللينك مش شكله لينك حجوزات: لازم يبدأ بـ https://script.google.com/macros/s/ وجوّاه /exec?t=': 'That doesn\'t look like a bookings link: it must start with https://script.google.com/macros/s/ and contain /exec?t=',
     '. جرّب تاني بعد شوية.': '. Try again in a moment.',
     'الشبكة أو المتصفح منع تحميل اللينك. جرّب من Chrome أو من شبكة تانية (واي فاي بدل الداتا أو العكس).': 'The network or browser blocked the link. Try Chrome or another network (Wi-Fi instead of mobile data, or the other way round).',
@@ -325,7 +330,15 @@
     [/^حد حجز من الفورم ولسه ماتضافش في المواعيد\.$/, function () { return 'Someone booked from the form and it is not in the schedule yet.'; }],
     [/^اتضافوا في المواعيد\. راجعهم واتأكد منهم\.$/, function () { return 'They were added to the schedule. Review and confirm them.'; }],
     [/^آخر سحب: (.+)$/, function (m) { return 'Last pull: ' + m[1]; }],
-    [/^مفيش متأخرات · ([٠-٩0-9]+) موعد بكرة$/, function (m) { return 'No outstanding balances · ' + m[1] + ' appointment(s) tomorrow'; }]
+    [/^مفيش متأخرات · ([٠-٩0-9]+) موعد بكرة$/, function (m) { return 'No outstanding balances · ' + m[1] + ' appointment(s) tomorrow'; }],
+    [/^([٠-٩0-9]+) منتظر · ([٠-٩0-9]+) داخل · ([٠-٩0-9]+) خلص$/, function (m) { return m[1] + ' waiting · ' + m[2] + ' in · ' + m[3] + ' done'; }],
+    [/^([٠-٩0-9]+) منتظر · ([٠-٩0-9]+) خلص$/, function (m) { return m[1] + ' waiting · ' + m[2] + ' done'; }],
+    [/^مع: (.+)$/, function (m) { return 'with: ' + m[1]; }],
+    [/^\+ خدمة جديدة$/, function () { return '+ New service'; }],
+    [/^(?:فيه )?([٠-٩0-9]+) حجز جديد من الفورم — اضغط للمراجعة$/, function (m) { return m[1] + ' new form booking(s) — tap to review'; }],
+    [/^(.+) · ([٠-٩0-9]+) زيارة$/, function (m) { return m[1] + ' · ' + m[2] + ' visit(s)'; }],
+    [/^([0-9]{1,2}:[0-9]{2} (?:AM|PM)) · (.+)$/, function (m) { return m[1] + ' · ' + (TR[m[2].trim()] || m[2]); }],
+    [/^([^—]+) — (.+)$/, function (m) { var k = m[1].trim(); return (TR[k] || k) + ' — ' + m[2]; }]
   ];
   var AR_DIGITS = { '٠': '0', '١': '1', '٢': '2', '٣': '3', '٤': '4', '٥': '5', '٦': '6', '٧': '7', '٨': '8', '٩': '9' };
   function latinDigits(s) { return String(s).replace(/[٠-٩]/g, function (d) { return AR_DIGITS[d] || d; }); }
