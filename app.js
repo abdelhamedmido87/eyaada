@@ -11,6 +11,81 @@
      وكل جهاز عيادة بيكتب كود العيادة مرة واحدة ويتخزن محليًا. */
   var DEMO_MODE = true;
 
+
+  /* ---------- اللغة (عربي / English) ---------- */
+  var LANG_KEY = 'eyaada_lang';
+  function langNow() { try { return localStorage.getItem(LANG_KEY) === 'en' ? 'en' : 'ar'; } catch (e) { return 'ar'; } }
+  function applyLang() {
+    var en = langNow() === 'en';
+    document.documentElement.setAttribute('lang', en ? 'en' : 'ar');
+    document.documentElement.setAttribute('dir', en ? 'ltr' : 'rtl');
+  }
+  var TR = {
+    'النهاردة': 'Today', 'المواعيد': 'Appointments', 'متابعة': 'Follow-up', 'المرضى': 'Patients', 'الإعدادات': 'Settings',
+    'حجز موعد': 'Book', 'مواعيد النهاردة': "Today's appointments", 'مواعيد بكرة': "Tomorrow's appointments",
+    'مفيش مواعيد': 'No appointments', 'مفيش مواعيد النهاردة': 'No appointments today', 'اليوم ده فاضي': 'This day is empty',
+    'منتظر': 'Waiting', 'دخل': 'In', 'خلص': 'Done', 'ملغي': 'Cancelled', 'تعارض': 'Clash', 'حجز مكرر': 'Duplicate',
+    'مع:': 'with:', 'موجود': 'Already added', 'اتحجز': 'Booked', 'تأكيد': 'Confirm', 'تحصيل': 'Collect',
+    'فلوس عند المرضى': 'Outstanding balances', 'محصّل النهاردة': 'Collected today', 'كشوفات النهاردة': "Today's charges",
+    'الموعد الجاي': 'Next appointment', 'دلوقتي': 'now', 'بكرة': 'Tomorrow', 'السبت': 'Sat', 'الأحد': 'Sun',
+    'الاتنين': 'Mon', 'التلات': 'Tue', 'الأربع': 'Wed', 'الخميس': 'Thu', 'الجمعة': 'Fri',
+    'عن المركز': 'About clinic', 'عن التطبيق': 'About app', 'النسخة الاحتياطية': 'Backup',
+    'بيانات العيادة': 'Clinic details', 'اسم الطبيب': 'Doctor name', 'اسم المركز': 'Clinic name', 'العنوان': 'Address',
+    'مواعيد العمل': 'Working hours', 'تليفون العيادة': 'Clinic phone', 'واتساب العيادة': 'Clinic WhatsApp',
+    'الخدمات والأسعار': 'Services & prices', 'حجوزات الفورم': 'Form bookings', 'تحديث الحجوزات دلوقتي': 'Refresh bookings now',
+    'اختبار الاتصال': 'Test connection', 'استيراد ملف CSV': 'Import CSV', 'لينك الفورم (للمرضى)': 'Form link (patients)',
+    'نسخ لينك الفورم': 'Copy form link', 'إرسال اللينك واتساب': 'Send link on WhatsApp',
+    'حفظ الإعدادات': 'Save settings', 'اتحفظت الإعدادات': 'Settings saved',
+    'إشعارات الموبايل': 'Phone notifications', 'فعّل الإشعارات على الجهاز ده': 'Enable notifications on this device',
+    'تحديث الحالة': 'Refresh status', 'صوت تنبيه الحجز الجديد': 'New-booking sound', 'جرّب الرنة': 'Test the beep',
+    'اللغة': 'Language', 'عربي': 'Arabic', 'الوضع الليلي': 'Dark mode',
+    'مشاركة البيانات': 'Share data', 'استلام بيانات': 'Receive data', 'تنزيل نسخة (ملف)': 'Download a backup',
+    'استرجاع من ملف': 'Restore from file', 'ربط بحساب جوجل': 'Connect Google account', 'نسخة دلوقتي': 'Backup now',
+    'استرجاع من جوجل': 'Restore from Google', 'فصل الحساب': 'Disconnect account',
+    'المريض': 'Patient', 'التليفون': 'Phone', 'الخدمة': 'Service', 'السعر': 'Price', 'ملاحظات': 'Notes',
+    'احجز': 'Book', 'إلغاء': 'Cancel', 'حفظ': 'Save', 'تعديل': 'Edit', 'حذف': 'Delete', 'رجوع': 'Back',
+    'بحث': 'Search', 'الكل': 'All', 'متابعة': 'Follow-up', 'الباقي': 'Remaining', 'مدفوع': 'Paid',
+    'إجمالي الكشوفات': 'Total charges', 'المبلغ': 'Amount', 'التاريخ': 'Date', 'ملاحظة (اختياري)': 'Note (optional)',
+    'تسجيل الدفعة': 'Record payment', 'راجع الحجوزات': 'Review bookings', 'تحديث الحجوزات': 'Refresh bookings',
+    'شفتهم': 'Got it', 'ضيف حجز جديد': 'Add new booking', 'ضيف': 'Add',
+    'عن البرنامج': 'About the app', 'عدد المرضى': 'Patients', 'المواعيد': 'Appointments', 'المدفوعات': 'Payments',
+    'إضافة بيانات تجريبية': 'Add sample data', 'نسخة تجريبية': 'DEMO'
+  };
+  var TR_RULES = [
+    [/^فيه (\S+) حجز جديد مستني على الفورم$/, function (m) { return m[1] + ' new booking(s) waiting from the form'; }],
+    [/^فيه (\S+) حجز جديد من الفورم$/, function (m) { return m[1] + ' new booking(s) from the form'; }],
+    [/^(\S+) موعد$/, function (m) { return m[1] + ' appointment(s)'; }],
+    [/^(\S+) مريض$/, function (m) { return m[1] + ' patient(s)'; }]
+  ];
+  function trText(s) {
+    if (langNow() !== 'en') return s;
+    var key = String(s).trim();
+    if (!key) return s;
+    if (TR[key]) return TR[key];
+    for (var i = 0; i < TR_RULES.length; i++) {
+      var m = key.match(TR_RULES[i][0]);
+      if (m) return TR_RULES[i][1](m);
+    }
+    return s;
+  }
+  function translateTree(root) {
+    if (langNow() !== 'en' || !root) return;
+    var nodes = [], walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), n;
+    while ((n = walker.nextNode())) nodes.push(n);
+    nodes.forEach(function (node) {
+      var out = trText(node.nodeValue);
+      if (out !== node.nodeValue) node.nodeValue = out;
+    });
+    var els = root.querySelectorAll('[placeholder],[aria-label],[title]');
+    Array.prototype.forEach.call(els, function (el) {
+      ['placeholder', 'aria-label', 'title'].forEach(function (attr) {
+        var v = el.getAttribute(attr);
+        if (v) { var o = trText(v); if (o !== v) el.setAttribute(attr, o); }
+      });
+    });
+  }
+  applyLang();
+
   /* ---------- صوت تنبيه الحجز الجديد ---------- */
   var THEME_KEY = 'eyaada_theme';
   function themeNow() {
@@ -377,6 +452,7 @@
     if (ui.view === 'today' || ui.view === 'schedule') html += fabHTML();
     html += '</div>';
     appEl.innerHTML = html;
+    translateTree(appEl);
     afterRender();
   }
 
@@ -1278,6 +1354,13 @@
       '<div class="row-actions"><button class="btn ' + (soundOn() ? 'primary' : '') + '" data-act="sound-toggle">' +
         (soundOn() ? 'الصوت شغال — اضغط للإطفاء' : 'الصوت مقفول — اضغط للتشغيل') + '</button>' +
       '<button class="btn" data-act="sound-test">جرّب الرنة</button></div></div>';
+
+    html += '<div class="card">' +
+      '<div class="list-head" style="margin-top:0"><h2>اللغة</h2></div>' +
+      '<div class="row-actions">' +
+      '<button class="btn ' + (langNow() === 'ar' ? 'primary' : '') + '" data-act="lang-ar">عربي</button>' +
+      '<button class="btn ' + (langNow() === 'en' ? 'primary' : '') + '" data-act="lang-en">English</button></div>' +
+      '<p class="small muted mt8">اللغة محفوظة على الجهاز ده.</p></div>';
 
     html += pushCardHTML();
 
@@ -2707,6 +2790,8 @@
       case 'online-csv': onlineCsv(); break;
       case 'online-add': addOnlineRows(); break;
       case 'online-add-yes': addOnlineRowsNow(); break;
+      case 'lang-ar': try { localStorage.setItem('eyaada_lang', 'ar'); } catch (e) { } applyLang(); render(); break;
+      case 'lang-en': try { localStorage.setItem('eyaada_lang', 'en'); } catch (e) { } applyLang(); render(); break;
       case 'push-enable': pushEnable(); break;
       case 'push-refresh': pushRefresh(); render(); toast(pushStatusText(), 'ok'); break;
       case 'sound-toggle': soundSet(!soundOn()); render(); toast(soundOn() ? 'الصوت شغال' : 'الصوت مقفول', 'ok'); break;
