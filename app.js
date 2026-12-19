@@ -12,6 +12,18 @@
   var DEMO_MODE = true;
 
   /* ---------- صوت تنبيه الحجز الجديد ---------- */
+  var THEME_KEY = 'eyaada_theme';
+  function themeNow() {
+    try { return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; } catch (e) { return 'light'; }
+  }
+  function applyTheme(t) {
+    document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+    try { localStorage.setItem(THEME_KEY, t === 'dark' ? 'dark' : 'light'); } catch (e) { }
+    var meta = document.querySelector('meta[name=theme-color]');
+    if (meta) meta.setAttribute('content', t === 'dark' ? '#0F1620' : '#12315A');
+  }
+  applyTheme(themeNow());
+
   var SOUND_KEY = 'eyaada_sound';
   var NEWSEEN_KEY = 'eyaada_newseen';
   var audioCtx = null;
@@ -261,6 +273,8 @@
     search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>',
     back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg>',
     wa: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 00-8.6 15L2 22l5.2-1.4A10 10 0 1012 2zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3.1.8.8-3-.2-.3A8.2 8.2 0 1112 20.2zm4.7-6c-.3-.1-1.6-.8-1.9-.9-.3-.1-.5-.1-.7.2l-.9 1.1c-.2.2-.3.2-.6.1a6.7 6.7 0 01-2-1.2 7.4 7.4 0 01-1.4-1.7c-.1-.3 0-.4.1-.6l.5-.6c.2-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.4s1 2.8 1.2 3c.1.2 1.9 3 4.7 4.1 2.3.9 2.8.8 3.3.7.5-.1 1.6-.6 1.8-1.3.2-.6.2-1.2.2-1.3-.1-.1-.2-.2-.5-.3z"/></svg>',
+    moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 019.5 4a7 7 0 1010.5 10.5z"/></svg>',
+    sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/></svg>',
     phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.5 3.5h3l1.5 4-2 1.4a11 11 0 005.6 5.6l1.4-2 4 1.5v3c0 1.1-.9 2-2 2A16.5 16.5 0 014.5 5.5c0-1.1.9-2 2-2z"/></svg>'
   };
 
@@ -269,7 +283,8 @@
       (backAct
         ? '<button class="icon-btn" data-act="' + backAct + '" aria-label="رجوع">' + ICON.back + '</button>'
         : '<img class="brand-mark" src="icon-mark.png" alt="">') +
-      '<div class="topbar-text"><h1>' + esc(title) + (DEMO_MODE ? ' <span class="pill" style="font-size:10px;background:#FFF3D6;color:#8A5F13;border:1px solid #E8C97A;vertical-align:middle">نسخة تجريبية</span>' : '') + '</h1><p>' + esc(sub) + '</p></div>' +
+      '<div class="topbar-text"><h1>' + esc(title) + (DEMO_MODE ? ' <span class="pill demo">نسخة تجريبية</span>' : '') + '</h1><p>' + esc(sub) + '</p></div>' +
+      '<button class="icon-btn" data-act="theme-toggle" aria-label="الوضع الليلي">' + (themeNow() === 'dark' ? ICON.sun : ICON.moon) + '</button>' +
       '<button class="icon-btn" data-act="go-settings" aria-label="الإعدادات">' + ICON.gear + '</button>' +
       '</header>';
   }
@@ -375,7 +390,7 @@
     clash = clash || [];
     var cls = 'appt' + (a.status === 'done' ? ' is-done' : '') + (a.status === 'cancelled' || a.status === 'noshow' ? ' is-cancelled' : '');
     var pillCls = a.status === 'waiting' ? 'wait' : a.status === 'in' ? 'in' : a.status === 'done' ? 'done' : 'cancel';
-    var clashPill = clash.length ? ' <span class="pill" style="background:#FDECE6;color:#B4471F;border:1px solid #F0C0BC">تعارض</span>' : '';
+    var clashPill = clash.length ? ' <span class="pill conflict">تعارض</span>' : '';
     return '<div class="' + cls + '">' +
       '<div class="time">' + timeHTML(a.time) + '</div>' +
       '<div class="body">' +
@@ -406,7 +421,7 @@
       '</div></div>';
 
     if (!DEMO_MODE && !feedUrlNow()) {
-      html += '<div class="card" style="border-color:#CBE0F8;background:#F4F9FF">' +
+      html += '<div class="card" data-tint="info">' +
         '<strong>فعّل سحب الحجوزات</strong>' +
         '<p class="small muted">اكتب كود العيادة مرة واحدة على الجهاز ده، وبعد كده الحجوزات بتتسحب لوحدها.</p>' +
         '<div class="field" style="margin-top:8px"><input id="feed-code" dir="ltr" placeholder="كود العيادة"></div>' +
@@ -414,7 +429,7 @@
     }
 
     if (isIOS() && !isStandalone() && !ui.installDismiss) {
-      html += '<div class="card" style="border-color:#CBE0F8;background:#F4F9FF">' +
+      html += '<div class="card" data-tint="info">' +
         '<strong>ضيف التطبيق على الشاشة الرئيسية</strong>' +
         '<p class="small muted">عشان بيانات المرضى تفضل محفوظة على الآيفون: اضغط زر <strong>المشاركة</strong> في سفاري ← <strong>«إضافة إلى الشاشة الرئيسية»</strong> ← <strong>«إضافة»</strong>.</p>' +
         '<div class="row-actions"><button class="btn small" data-act="go-settings">التفاصيل</button>' +
@@ -428,13 +443,13 @@
     if (nxt) {
       var diff = E.toMinutes(nxt.time) - nowM;
       var when = diff <= 0 ? 'دلوقتي' : (diff <= 60 ? 'بعد ' + E.toAr(diff) + ' دقيقة' : 'الساعة ' + E.fmtTime(nxt.time));
-      html += '<div class="card" style="border-color:#E8C97A;background:#FFFBF0">' +
+      html += '<div class="card" data-tint="gold">' +
         '<strong>الموعد الجاي: ' + esc(nxt.name) + ' — ' + esc(when) + '</strong>' +
         '<p class="small muted">' + E.fmtTime(nxt.time) + (nxt.service ? ' · ' + esc(nxt.service) : '') + '</p></div>';
     }
 
     if (!(ui.pendingRows && ui.pendingRows.length) && ui.feedErr && feedUrlNow()) {
-      html += '<div class="card" style="border-color:#F0C0BC;background:#FFF6F5">' +
+      html += '<div class="card" data-tint="danger">' +
         '<strong>الحجوزات مش بتتسحب</strong>' +
         '<p class="small muted">' + esc(ui.feedErr) + (ui.feedErrCode ? ' <span style="opacity:.7">(كود: ' + esc(ui.feedErrCode) + ')</span>' : '') + '</p>' +
         '<div class="row-actions"><button class="btn small primary" data-act="online-pull">جرّب تاني</button>' +
@@ -442,14 +457,14 @@
     }
 
     if (!(ui.pendingRows && ui.pendingRows.length) && !feedUrlNow() && sheetIdFrom(store.settings.sheetUrl) && !sheetTokLoad()) {
-      html += '<div class="card" style="border-color:#CBE0F8;background:#F4F9FF">' +
+      html += '<div class="card" data-tint="info">' +
         '<strong>حجوزات الفورم</strong>' +
         '<p class="small muted">اضغط لتسحب حجوزات الشيت الجديدة (محتاج تسجيل دخول بحساب العيادة أول مرة).</p>' +
         '<div class="row-actions"><button class="btn small primary" data-act="online-pull">تحديث الحجوزات</button></div></div>';
     }
 
     if (ui.pendingRows && ui.pendingRows.length) {
-      html += '<div class="card newpulse" style="border-color:#E8C97A;background:#FFFBF0">' +
+      html += '<div class="card newpulse" data-tint="gold">' +
         '<strong>فيه ' + E.toAr((ui.pendingRows || []).filter(function (r) { return !r.dup && !r.dupForm; }).length) + ' حجز جديد مستني على الفورم</strong>' +
         '<p class="small muted">حد حجز من الفورم ولسه ماتضافش في المواعيد.</p>' +
         (function () {
@@ -461,7 +476,7 @@
     }
 
     if (store.settings.onlineNew > 0) {
-      html += '<div class="card" style="border-color:#CBE0F8;background:#F4F9FF">' +
+      html += '<div class="card" data-tint="info">' +
         '<strong>فيه ' + E.toAr(store.settings.onlineNew) + ' حجز جديد من الفورم</strong>' +
         '<p class="small muted">اتضافوا في المواعيد. راجعهم واتأكد منهم.</p>' +
         '<div class="row-actions"><button class="btn small primary" data-act="online-clear">شفتهم</button>' +
@@ -470,7 +485,7 @@
 
     var clashList = list.filter(function (a) { return clashNames(list, a).length; });
     if (clashList.length) {
-      html += '<div class="card" style="border-color:#F0C0BC;background:#FFF6F5">' +
+      html += '<div class="card" data-tint="danger">' +
         '<strong>فيه تعارض في المواعيد</strong>' +
         '<p class="small muted">' + E.toAr(clashList.length) + ' موعد على نفس الميعاد: ' +
         esc(clashList.slice(0, 3).map(function (a) { return E.fmtTime(a.time) + ' — ' + a.name; }).join(' · ')) +
@@ -2133,14 +2148,14 @@
           (dupForms.length ? ' و' + E.toAr(dupForms.length) + ' حجز مكرر' : '') + '.'
         : 'لقيت ' + E.toAr(rows.length) + ' حجز في الفورم، ومفيش فيهم جديد.') + '</p>' +
       (dupForms.length ? '<p class="small muted">فيه ' + E.toAr(dupForms.length) + ' حجز مكرر من نفس المريض — مش هيتضاف.</p>' : '') +
-      (clashes.length ? '<div class="card" style="border-color:#F0C0BC;background:#FFF6F5;padding:10px;margin-bottom:8px">' +
+      (clashes.length ? '<div class="card" data-tint="danger" style="padding:10px;margin-bottom:8px">' +
         '<strong class="small">فيه ' + E.toAr(clashes.length) + ' حجز على نفس ميعاد موعد موجود</strong>' +
         '<p class="small muted" style="margin:4px 0 0">مش هيتلغى — هيتسجل بالميعاد اللي المريض اختاره، والعيادة تقرر.</p></div>' : '') +
       '<div class="preview" style="margin-bottom:10px">' + rows.slice(0, 40).map(function (r) {
         var cl = (r.dup || r.dupForm) ? [] : (r.clash || []);
         var tag = r.dup ? 'موجود'
-          : r.dupForm ? '<span class="pill" style="background:#EEE9DE;color:#6B6252;border:1px solid #DED6C6">حجز مكرر</span>'
-          : (cl.length ? '<span class="pill" style="background:#FDECE6;color:#B4471F;border:1px solid #F0C0BC">تعارض</span>' : esc(r.service));
+          : r.dupForm ? '<span class="pill dup">حجز مكرر</span>'
+          : (cl.length ? '<span class="pill conflict">تعارض</span>' : esc(r.service));
         return '<div class="pv-line"><span>' + esc(r.name) + ' · ' + E.fmtDate(r.date) + ' ' + E.fmtTime(r.time) +
           (r.dupForm ? '<br><span class="small muted">نفس المريض حجز نفس الميعاد تاني — مش هيتضاف مرتين</span>' : '') +
           (cl.length ? '<br><span class="small" style="color:#B4471F">تعارض مع: ' + esc(cl.join('، ')) + '</span>' : '') + '</span>' +
@@ -2601,6 +2616,7 @@
       case 'online-add': addOnlineRows(); break;
       case 'online-add-yes': addOnlineRowsNow(); break;
       case 'sound-toggle': soundSet(!soundOn()); render(); toast(soundOn() ? 'الصوت شغال' : 'الصوت مقفول', 'ok'); break;
+      case 'theme-toggle': { var t2 = themeNow() === 'dark' ? 'light' : 'dark'; applyTheme(t2); render(); break; }
       case 'sound-test': audioUnlock(); if (beep(0.3)) toast('دي الرنة اللي هتسمعها', 'ok'); else toast('المتصفح مش بيسمح بالصوت دلوقتي', 'err'); break;
       case 'online-clear': store.settings.onlineNew = 0; persist(true); render(); break;
       case 'copy-form': {
