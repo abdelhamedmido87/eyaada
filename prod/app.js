@@ -1247,7 +1247,9 @@
   function pushDiagText() {
     if (!pushState.ready) return 'حالة التسجيل: لسه بتجرب';
     if (pushState.sub) return 'كود التسجيل: ' + pushState.id.slice(0, 8) + '…';
-    return 'حالة التسجيل: مفيش كود اشتراك على الجهاز ده' + (pushState.err ? ' (' + pushState.err + ')' : '');
+    var errs = (window.__osErrs || []).filter(function (x) { return x && x.indexOf('__osErrs') < 0; });
+    var extra = pushState.err || errs[errs.length - 1] || '';
+    return 'حالة التسجيل: مفيش كود اشتراك على الجهاز ده' + (extra ? ' — ' + String(extra).slice(0, 120) : '');
   }
 
   function pushRefresh() {

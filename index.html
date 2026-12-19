@@ -16,29 +16,43 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="عيادة د. عمرو">
 <script>try{if(localStorage.getItem("eyaada_theme")==="dark")document.documentElement.setAttribute("data-theme","dark");}catch(e){}</script>
-<link rel="stylesheet" href="styles.css?v=44">
+<link rel="stylesheet" href="styles.css?v=45">
 </head>
 <body>
 <div id="app"></div>
 <div id="modal-root"></div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <noscript><p style="padding:20px;text-align:center">البرنامج محتاج تشغيل الجافاسكريبت في المتصفح.</p></noscript>
+<script>
+/* تسجيل أخطاء الإقلاع عشان تظهر في الكارت بدل ما تضيع في الكونسول */
+window.__osErrs = [];
+window.addEventListener('error', function (e) { try { window.__osErrs.push(String((e && e.message) || e).slice(0, 140)); } catch (x) { } });
+window.addEventListener('unhandledrejection', function (e) { try { window.__osErrs.push(String((e && e.reason && e.reason.message) || (e && e.reason) || e).slice(0, 140)); } catch (x) { } });
+(function () {
+  var ce = console.error;
+  console.error = function () { try { window.__osErrs.push([].slice.call(arguments).map(String).join(' ').slice(0, 180)); } catch (x) { } return ce.apply(console, arguments); };
+})();
+</script>
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <script>
 window.OneSignalDeferred = window.OneSignalDeferred || [];
+/* نطاق عامل الخدمة بالمسار الكامل — './' ممكن يتحسب من جذر الدومين فيرفضه المتصفح */
+window.__swScope = (function () {
+  try { return new URL('./', location.href).pathname; } catch (e) { return '/'; }
+})();
 OneSignalDeferred.push(function (OneSignal) {
   try {
     OneSignal.init({
       appId: '8750cf14-55d4-475d-918c-c04ab9ec5a53',
       serviceWorkerPath: 'sw.js',
-      serviceWorkerParam: { scope: './' },
+      serviceWorkerParam: { scope: window.__swScope },
       notifyButton: { enable: false },
       allowLocalhostAsSecureOrigin: false
     });
-  } catch (e) { }
+  } catch (e) { try { window.__osErrs.push('init: ' + String(e).slice(0, 140)); } catch (x) { } }
 });
 </script>
-<script src="engine.js?v=44"></script>
-<script src="app.js?v=44"></script>
+<script src="engine.js?v=45"></script>
+<script src="app.js?v=45"></script>
 </body>
 </html>
