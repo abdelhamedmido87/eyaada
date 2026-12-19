@@ -21,6 +21,8 @@
     document.documentElement.setAttribute('dir', en ? 'ltr' : 'rtl');
   }
   var TR = {
+    'لينك الحجوزات (متقدم)': 'Bookings link (advanced)',
+    'مش محتاجه في العادي — البرنامج بيسحب الحجوزات لوحده.': "You don't need this normally — the app pulls bookings by itself.",
     'حجز جديد في العيادة': 'New booking at the clinic',
     'كشوفات': 'Charges',
     'واتساب': 'WhatsApp',
@@ -1683,7 +1685,8 @@
         '<p class="small muted">' + (DEMO_MODE
           ? 'ده وضع تجريبي: اللينك مدمج في الكود عشان أي جهاز يشتغل من غير إعداد. في وضع التشغيل الحقيقي الكود هيتكتب مرة واحدة على أجهزة العيادة ويتخزن على الجهاز بس.'
           : 'اكتب كود العيادة هنا مرة واحدة على الجهاز ده.') + '</p>' +
-        '<div class="field"><input id="st-feed" dir="ltr" value="' + esc(s.feedUrl || '') + '" placeholder="' + esc(DEFAULT_FEED) + '"></div>' +
+        '<div class="field"><label>لينك الحجوزات (متقدم)</label><input id="st-feed" dir="ltr" value="' + esc(s.feedUrl || '') + '" placeholder="' + esc(DEFAULT_FEED) + '"></div>' +
+        '<p class="small muted">مش محتاجه في العادي — البرنامج بيسحب الحجوزات لوحده.</p>' +
       '</details>' +
       '<div class="row-actions"><button class="btn small" data-act="online-csv">استيراد ملف CSV</button></div>' +
       (s.onlineLastPull ? '<p class="small muted mt8">آخر سحب: ' + E.fmtDate(String(s.onlineLastPull).slice(0, 10)) + '</p>' : '') +
