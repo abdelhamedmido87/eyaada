@@ -18,6 +18,7 @@
     onlineRows: null,
     pendingRows: null,
     feedErr: null,
+    feedErrCode: '',
     feedBusy: false
   };
 
@@ -224,7 +225,7 @@
     if (!(ui.pendingRows && ui.pendingRows.length) && ui.feedErr && feedUrlNow()) {
       html += '<div class="card" style="border-color:#F0C0BC;background:#FFF6F5">' +
         '<strong>الحجوزات مش بتتسحب</strong>' +
-        '<p class="small muted">' + esc(ui.feedErr) + '</p>' +
+        '<p class="small muted">' + esc(ui.feedErr) + (ui.feedErrCode ? ' <span style="opacity:.7">(كود: ' + esc(ui.feedErrCode) + ')</span>' : '') + '</p>' +
         '<div class="row-actions"><button class="btn small primary" data-act="online-pull">جرّب تاني</button>' +
         '<button class="btn small" data-act="go-settings">الإعدادات</button></div></div>';
     }
@@ -902,7 +903,9 @@
       '<div class="field" style="margin-top:10px"><label>لينك الحجوزات</label><input id="st-feed" dir="ltr" value="' + esc(s.feedUrl || '') + '" placeholder="https://script.google.com/macros/s/.../exec?t=..."></div>' +
       '<div class="row-actions">' +
         '<button class="btn small primary" data-act="online-pull">تحديث الحجوزات دلوقتي</button>' +
-        '<button class="btn small" data-act="online-csv">استيراد ملف CSV</button></div>' +
+        '<button class="btn small" data-act="feed-test">اختبار اللينك</button></div>' +
+      '<p class="small muted mt8">لو ظهرت رسالة خطأ، اضغط «اختبار اللينك» وابعتلي الكود اللي في آخر الرسالة.</p>' +
+      '<div class="row-actions"><button class="btn small" data-act="online-csv">استيراد ملف CSV</button></div>' +
       (s.onlineLastPull ? '<p class="small muted mt8">آخر سحب: ' + E.fmtDate(String(s.onlineLastPull).slice(0, 10)) + '</p>' : '') +
       '<div class="field" style="margin-top:10px"><label>لينك الفورم (للمرضى)</label><input id="st-form" dir="ltr" value="' + esc(s.formUrl || '') + '" placeholder="https://forms.gle/..."></div>' +
       (s.formUrl ? '<div class="row-actions"><button class="btn small wa" data-act="copy-form">نسخ لينك الفورم</button>' +
@@ -956,7 +959,7 @@
     s.slot = Math.max(5, Math.round(E.num(byId('st-slot').value, s.slot)));
     if (byId('st-closed')) s.closedDays = [Number(byId('st-closed').value)];
     s.formUrl = byId('st-form').value.trim();
-    if (byId('st-feed')) s.feedUrl = byId('st-feed').value.trim();
+    if (byId('st-feed')) { s.feedUrl = cleanFeedUrl(byId('st-feed').value); byId('st-feed').value = s.feedUrl; }
     if (byId('st-sheet')) s.sheetUrl = byId('st-sheet').value.trim();
 
     var names = [].slice.call(document.querySelectorAll('#sv-list [data-sv]'));
@@ -1119,16 +1122,57 @@
     } catch (e) { }
   }
   /* ---------- لينك الحجوزات (جسر Apps Script) ---------- */
-  function feedUrlNow() { return String(store.settings.feedUrl || '').trim(); }
+  function feedUrlNow() { return cleanFeedUrl(store.settings.feedUrl); }
 
-  function feedFetch(url) {
+  function cleanFeedUrl(u) {
+    return String(u == null ? '' : u)
+      .replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069\u200b-\u200d\ufeff]/g, '')
+      .replace(/[\s\u00a0]+/g, '')
+      .replace(/[«»"'<>]/g, '')
+      .replace(/[،,;؛.]+$/, '')
+      .trim();
+  }
+
+  function feedLooksOk(u) {
+    return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec/.test(u);
+  }
+
+  function feedJoin(u, extra) {
+    return u + (u.indexOf('?') >= 0 ? '&' : '?') + extra;
+  }
+
+  function feedFail(code, status) {
+    var e = new Error(code);
+    e.code = code;
+    if (status) e.status = status;
+    return e;
+  }
+
+  function feedFetchJson(u) {
+    var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 15000);
+    var opts = { cache: 'no-store' };
+    if (ctrl) opts.signal = ctrl.signal;
+    return fetch(feedJoin(u, 'format=json&_=' + Date.now()), opts).then(function (r) {
+      clearTimeout(timer);
+      if (r.status !== 200) throw feedFail('http', r.status);
+      return r.text();
+    }, function (err) {
+      clearTimeout(timer);
+      throw feedFail(err && err.name === 'AbortError' ? 'timeout' : 'blocked');
+    }).then(function (txt) {
+      try { return JSON.parse(txt); } catch (e) { throw feedFail('bad'); }
+    });
+  }
+
+  function feedFetchJsonp(u) {
     return new Promise(function (resolve, reject) {
       var cb = '__feed' + String(Date.now()).slice(-6) + Math.floor(Math.random() * 1000);
       var done = false;
       var sc = document.createElement('script');
-      sc.src = url + (url.indexOf('?') >= 0 ? '&' : '?') + 'cb=' + cb;
+      sc.src = feedJoin(u, 'cb=' + cb + '&_=' + Date.now());
       sc.async = true;
-      var timer = setTimeout(function () { finish(new Error('timeout')); }, 15000);
+      var timer = setTimeout(function () { finish(feedFail('timeout')); }, 15000);
       function finish(err, data) {
         if (done) return;
         done = true;
@@ -1138,14 +1182,26 @@
         if (err) reject(err); else resolve(data);
       }
       window[cb] = function (d) { finish(null, d); };
-      sc.onerror = function () { finish(new Error('net')); };
+      sc.onerror = function () { finish(feedFail('blocked')); };
       document.head.appendChild(sc);
     });
   }
 
+  async function feedLoad(raw) {
+    var u = cleanFeedUrl(raw);
+    if (!feedLooksOk(u)) throw feedFail('shape');
+    try {
+      return await feedFetchJson(u);
+    } catch (e1) {
+      if (e1.code === 'http' || e1.code === 'bad' || e1.code === 'timeout') throw e1;
+      try { return await feedFetchJsonp(u); }
+      catch (e2) { throw e2; }
+    }
+  }
+
   function feedTable(j) {
-    if (!j || typeof j !== 'object') throw new Error('bad');
-    if (j.ok === false) throw new Error(j.error === 'unauthorized' ? 'token' : 'bad');
+    if (!j || typeof j !== 'object') throw feedFail('bad');
+    if (j.ok === false) throw feedFail(j.error === 'unauthorized' ? 'token' : 'bad');
     var out = [['الاسم', 'التليفون', 'الخدمة', 'التاريخ', 'الساعة']];
     (j.rows || []).forEach(function (r) {
       out.push([r.name || '', r.phone || '', r.service || '', r.date || '', r.time || '']);
@@ -1154,11 +1210,14 @@
   }
 
   function feedErrMsg(e) {
-    var m = (e && e.message) || '';
-    if (m === 'token') return 'لينك الحجوزات مش مظبوط (التوكن غلط أو اتغير). خد اللينك الصح من العيادة والصقه في الإعدادات.';
-    if (m === 'timeout') return 'النت بطيء والسحب ماخلصش. جرّب تاني.';
-    if (m === 'net') return 'مش قادر أوصل للينك. اتأكد إن النت شغال وإن اللينك متلصق صح.';
-    return 'مش قادر أسحب الحجوزات دلوقتي. اتأكد من اللينك والنت وجرّب تاني.';
+    var c = (e && e.code) || '';
+    if (c === 'shape') return 'اللينك مش شكله لينك حجوزات: لازم يبدأ بـ https://script.google.com/macros/s/ وجوّاه /exec?t=';
+    if (c === 'token') return 'التوكن اللي في اللينك غلط أو ناقص. انسخ اللينك كامل تاني من الرسالة.';
+    if (c === 'http') return 'السيرفر رجّع خطأ رقم ' + ((e && e.status) || '؟') + '. جرّب تاني بعد شوية.';
+    if (c === 'bad') return 'الرد اللي رجع مش حجوزات مفهومة. اتأكد إن اللينك بتاع الحجوزات مش حاجة تانية.';
+    if (c === 'timeout') return 'مفيش رد من السيرفر في ١٥ ثانية. النت بطيء أو الشبكة بتمنع الاتصال بجوجل.';
+    if (c === 'blocked') return 'الشبكة أو المتصفح منع تحميل اللينك. جرّب من Chrome أو من شبكة تانية (واي فاي بدل الداتا أو العكس).';
+    return 'حصل خطأ وأنا بسحب الحجوزات.';
   }
 
   async function feedAutoCheck() {
@@ -1166,25 +1225,39 @@
     if (!u || !navigator.onLine || ui.feedBusy) return;
     ui.feedBusy = true;
     try {
-      var j = await feedFetch(u);
+      var j = await feedLoad(u);
       var parsed = rowsToBookings(feedTable(j));
-      ui.feedErr = null;
-      if (!parsed.ok) { ui.feedErr = parsed.error; }
+      ui.feedErr = null; ui.feedErrCode = '';
+      if (!parsed.ok) { ui.feedErr = parsed.error; ui.feedErrCode = 'empty'; }
       else {
         var marked = markExisting(parsed.rows);
         var fresh = marked.filter(function (r) { return !r.dup; });
         ui.pendingRows = fresh.length ? marked : null;
         store.settings.onlineLastPull = new Date().toISOString();
         E.save(store);
-        if (fresh.length) {
-          toast('فيه ' + E.toAr(fresh.length) + ' حجز جديد من الفورم — اضغط للمراجعة');
-        }
+        if (fresh.length) toast('فيه ' + E.toAr(fresh.length) + ' حجز جديد من الفورم — اضغط للمراجعة');
       }
     } catch (e) {
       ui.feedErr = feedErrMsg(e);
+      ui.feedErrCode = (e && e.code) || '';
     }
     ui.feedBusy = false;
     if (ui.view === 'today' && !modalEl.innerHTML) render();
+  }
+
+  async function feedTest() {
+    var el = byId('st-feed');
+    var clean = cleanFeedUrl(el ? el.value : '');
+    if (el) el.value = clean;
+    if (!feedLooksOk(clean)) { toast(feedErrMsg(feedFail('shape')), 'err'); return; }
+    toast('بجرّب اللينك…');
+    try {
+      var j = await feedLoad(clean);
+      var t = feedTable(j);
+      toast('تمام — اللينك شغال ورجّع ' + E.toAr(Math.max(0, t.length - 1)) + ' حجز', 'ok');
+    } catch (e) {
+      toast(feedErrMsg(e) + (e && e.code ? ' (كود: ' + e.code + ')' : ''), 'err');
+    }
   }
 
   var driveTimer = null;
@@ -1799,8 +1872,9 @@
   }
 
   async function onlinePull() {
-    if (byId('st-feed') && byId('st-feed').value.trim() !== String(store.settings.feedUrl || '')) {
-      store.settings.feedUrl = byId('st-feed').value.trim();
+    if (byId('st-feed') && cleanFeedUrl(byId('st-feed').value) !== String(store.settings.feedUrl || '')) {
+      store.settings.feedUrl = cleanFeedUrl(byId('st-feed').value);
+      byId('st-feed').value = store.settings.feedUrl;
       if (byId('st-form')) store.settings.formUrl = byId('st-form').value.trim();
       E.save(store);
     }
@@ -1814,7 +1888,7 @@
       if (!navigator.onLine) { toast('محتاج نت عشان أسحب الحجوزات من الفورم', 'err'); return; }
       toast('بجيب الحجوزات…');
       try {
-        var jf = await feedFetch(fu);
+        var jf = await feedLoad(fu);
         var pf = rowsToBookings(feedTable(jf));
         ui.feedErr = null;
         if (!pf.ok) { toast(pf.error, 'err'); return; }
@@ -1833,7 +1907,8 @@
         render();
       } catch (e) {
         ui.feedErr = feedErrMsg(e);
-        toast(ui.feedErr, 'err');
+        ui.feedErrCode = (e && e.code) || '';
+        toast(ui.feedErr + (e && e.code ? ' (كود: ' + e.code + ')' : ''), 'err');
         render();
       }
       return;
@@ -2178,6 +2253,7 @@
         break;
       }
       case 'online-pull': onlinePull(); break;
+      case 'feed-test': feedTest(); break;
       case 'pending-open': if (ui.pendingRows) showOnlinePreview(ui.pendingRows, 'الفورم'); break;
       case 'online-csv': onlineCsv(); break;
       case 'online-add': addOnlineRows(); break;
