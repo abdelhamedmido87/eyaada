@@ -487,7 +487,9 @@
         '<div class="body"><div class="name">' + esc(x.p.name) + '</div>' +
         '<div class="sub">' + (x.p.phone ? esc(x.p.phone) + ' · ' : '') + E.toAr(x.count) + ' زيارة' +
         (x.last ? ' · آخرها ' + E.fmtDate(x.last.date) : '') + '</div></div>' +
-        '<div class="side">' + (x.b.remaining > 0 ? '<span class="pill money">' + money(x.b.remaining) + '</span>' : '<span class="pill done">مسدد</span>') + '</div>' +
+        '<div class="side">' + (x.b.remaining > 0
+          ? '<span class="pill money">' + money(x.b.remaining) + '</span>'
+          : (x.b.paid > 0 ? '<span class="pill done">مسدد</span>' : '<span class="pill">غير مسدد</span>')) + '</div>' +
         '</div>';
     }).join('') : '<div class="empty"><span class="big-emoji">👤</span><p>مفيش مرضى بالبحث ده</p></div>') + '</div>';
     html += creditHTML();
