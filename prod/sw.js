@@ -1,9 +1,9 @@
 /* خدمة العمل + إشعارات OneSignal */
 importScripts('https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js');
 /* عيادة د. عمرو — خدمة العمل بدون إنترنت */
-var CACHE = 'eyaada-v58';
+var CACHE = 'eyaada-v59';
 var ASSETS = [
-  './', './index.html', './styles.css?v=58', './engine.js?v=58', './app.js?v=58',
+  './', './index.html', './styles.css?v=59', './engine.js?v=59', './app.js?v=59',
   './manifest.webmanifest', './icon-192.png', './icon-512.png',
   './icon-maskable-512.png', './icon-mark.png', './mido.jpg', './apple-touch-icon.png', './favicon.ico', './favicon-32.png'
 ];

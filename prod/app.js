@@ -21,6 +21,7 @@
     document.documentElement.setAttribute('dir', en ? 'ltr' : 'rtl');
   }
   var TR = {
+    'الإصدار v59': 'Version v59',
     'لينك الحجوزات (متقدم)': 'Bookings link (advanced)',
     'مش محتاجه في العادي — البرنامج بيسحب الحجوزات لوحده.': "You don't need this normally — the app pulls bookings by itself.",
     'حجز جديد في العيادة': 'New booking at the clinic',
@@ -672,11 +673,11 @@
     }
     return html + '</div>';
   }
-  function toast(msg, kind) {
+  function toast(msg, kind, ms) {
     toastEl.textContent = msg;
     toastEl.className = 'toast show' + (kind ? ' ' + kind : '');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { toastEl.className = 'toast'; }, 3200);
+    toastTimer = setTimeout(function () { toastEl.className = 'toast'; }, ms || 3200);
   }
   function download(name, text, mime) {
     var blob = new Blob([text], { type: mime || 'application/json' });
@@ -1744,6 +1745,7 @@
       (isIOS()
         ? '<p class="small" style="color:#8A5F13">على الآيفون: لازم تضيف التطبيق على الشاشة الرئيسية (مشاركة ← إضافة إلى الشاشة الرئيسية). من غير كده سفاري ممكن يمسح بيانات المواقع بعد فترة من غير استخدام، والبيانات اللي على الجهاز تضيع. واعمل نسخة على جوجل من وقت للتاني.</p>'
         : '<p class="small muted mt8">خلي نسخة على جوجل من وقت للتاني، عشان لو الجهاز اتغير أو اتمسح تبقى البيانات موجودة.</p>') +
+      '<p class="small muted mt8">الإصدار v59</p>' +
       '<p class="small muted mt8">عدد المرضى: ' + E.toAr(store.patients.length) + ' · المواعيد: ' + E.toAr(store.appointments.length) + ' · المدفوعات: ' + E.toAr(store.payments.length) + '</p>' +
       '<div class="row-actions"><button class="btn small" data-act="add-demo">إضافة بيانات تجريبية</button></div>' +
       '</div>';
@@ -2043,7 +2045,8 @@
     if (document.visibilityState === 'hidden') return;
     var now = Date.now();
     if (!force && ui.feedLastAt && now - ui.feedLastAt < 10000) return;
-    if (userBusy()) { ui.feedDeferred = true; return; }
+    var busyUi = userBusy();
+    if (busyUi) ui.feedDeferred = true;
     ui.feedLastAt = now;
     ui.feedBusy = true;
     var skip = Math.max(0, Number(store.settings.feedSeen || 0));
@@ -2064,7 +2067,7 @@
         E.save(store);
         try { localStorage.setItem('eyaada.feedChecked', '1'); } catch (e2) { }
         if (fresh.length) newBookingBeep(marked);
-        if (fresh.length) toast('حجز جديد في العيادة');
+        if (fresh.length) { try { if (navigator.vibrate) navigator.vibrate([180, 90, 180]); } catch (e4) { } toast('حجز جديد في العيادة', 'ok', 7000); }
       }
     } catch (e) {
       ui.feedErr = feedErrMsg(e);
@@ -2074,7 +2077,7 @@
       if (first) toast('السحب مش شغال: ' + ui.feedErr + (ui.feedErrCode ? ' (كود: ' + ui.feedErrCode + ')' : ''), 'err');
     }
     ui.feedBusy = false;
-    if (ui.view === 'today' && !modalEl.innerHTML) render();
+    if (!busyUi && ui.view === 'today' && !modalEl.innerHTML) render();
   }
 
   async function feedTest() {
