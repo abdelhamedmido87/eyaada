@@ -450,10 +450,10 @@
 
     if (ui.pendingRows && ui.pendingRows.length) {
       html += '<div class="card newpulse" style="border-color:#E8C97A;background:#FFFBF0">' +
-        '<strong>فيه ' + E.toAr(ui.pendingRows.length) + ' حجز جديد مستني على الفورم</strong>' +
+        '<strong>فيه ' + E.toAr((ui.pendingRows || []).filter(function (r) { return !r.dup && !r.dupForm; }).length) + ' حجز جديد مستني على الفورم</strong>' +
         '<p class="small muted">حد حجز من الفورم ولسه ماتضافش في المواعيد.</p>' +
         (function () {
-          var n = (ui.pendingRows || []).filter(function (r) { return !r.dup && r.clash && r.clash.length; }).length;
+          var n = (ui.pendingRows || []).filter(function (r) { return !r.dup && !r.dupForm && r.clash && r.clash.length; }).length;
           return n ? '<p class="small" style="color:#B4471F">فيه ' + E.toAr(n) + ' حجز منهم على نفس ميعاد موعد موجود.</p>' : '';
         })() +
         '<div class="row-actions"><button class="btn small primary" data-act="pending-open">راجع الحجوزات</button>' +
@@ -1497,7 +1497,8 @@
         var fresh = marked.filter(function (r) { return !r.dup; });
         ui.pendingRows = fresh.length ? marked : null;
         var total = (j && typeof j.count === 'number') ? j.count : (skip + parsed.rows.length);
-        store.settings.feedSeen = Math.max(0, total - fresh.length);
+        var handled = fresh.length + marked.filter(function (r) { return r.dupForm; }).length;
+        store.settings.feedSeen = Math.max(0, total - handled);
         store.settings.onlineLastPull = new Date().toISOString();
         E.save(store);
         try { localStorage.setItem('eyaada.feedChecked', '1'); } catch (e2) { }
@@ -2086,6 +2087,7 @@
 
   function markExisting(rows) {
     var batch = {};
+    var samePat = {};
     return rows.map(function (r) {
       var dup = store.appointments.some(function (a) {
         return a.date === r.date && (r.time ? a.time === r.time : true) &&
@@ -2094,7 +2096,11 @@
       r.dup = dup;
       if (!r.time) r.time = E.nextFreeTime(store, r.date);
       r.clash = [];
+      r.dupForm = false;
       if (!dup) {
+        var pk = r.date + '|' + r.time + '|' + E.phoneKey(r.phone || '') + '|' + E.normName(r.name || '');
+        if (samePat[pk]) { r.dupForm = true; return r; }
+        samePat[pk] = true;
         store.appointments.forEach(function (a) {
           if (a.date === r.date && a.time === r.time && a.status !== 'cancelled') r.clash.push(a.name);
         });
@@ -2116,21 +2122,27 @@
   }
 
   function showOnlinePreview(rows, source) {
-    var fresh = rows.filter(function (r) { return !r.dup; });
+    var fresh = rows.filter(function (r) { return !r.dup && !r.dupForm; });
     var clashes = fresh.filter(function (r) { return r.clash && r.clash.length; });
+    var dupForms = rows.filter(function (r) { return r.dupForm; });
     ui.onlineRows = rows;
     var html = '<div class="sheet-head"><h2>حجوزات من ' + esc(source) + '</h2><button class="x big" data-act="close">✕</button></div>' +
       '<p class="small">' + (fresh.length
         ? 'لقيت ' + E.toAr(rows.length) + ' حجز في الفورم، منهم ' + E.toAr(fresh.length) + ' جديد' + (rows.length - fresh.length ? ' و' + E.toAr(rows.length - fresh.length) + ' موجود عندك بالفعل' : '') + '.'
         : 'لقيت ' + E.toAr(rows.length) + ' حجز في الفورم، وكلهم موجودين عندك بالفعل.') + '</p>' +
+      (dupForms.length ? '<p class="small muted">فيه ' + E.toAr(dupForms.length) + ' حجز مكرر من نفس المريض — مش هيتضاف.</p>' : '') +
       (clashes.length ? '<div class="card" style="border-color:#F0C0BC;background:#FFF6F5;padding:10px;margin-bottom:8px">' +
         '<strong class="small">فيه ' + E.toAr(clashes.length) + ' حجز على نفس ميعاد موعد موجود</strong>' +
         '<p class="small muted" style="margin:4px 0 0">مش هيتلغى — هيتسجل بالميعاد اللي المريض اختاره، والعيادة تقرر.</p></div>' : '') +
       '<div class="preview" style="margin-bottom:10px">' + rows.slice(0, 40).map(function (r) {
-        var cl = r.dup ? [] : (r.clash || []);
+        var cl = (r.dup || r.dupForm) ? [] : (r.clash || []);
+        var tag = r.dup ? 'موجود'
+          : r.dupForm ? '<span class="pill" style="background:#EEE9DE;color:#6B6252;border:1px solid #DED6C6">حجز مكرر</span>'
+          : (cl.length ? '<span class="pill" style="background:#FDECE6;color:#B4471F;border:1px solid #F0C0BC">تعارض</span>' : esc(r.service));
         return '<div class="pv-line"><span>' + esc(r.name) + ' · ' + E.fmtDate(r.date) + ' ' + E.fmtTime(r.time) +
+          (r.dupForm ? '<br><span class="small muted">نفس المريض حجز نفس الميعاد تاني — مش هيتضاف مرتين</span>' : '') +
           (cl.length ? '<br><span class="small" style="color:#B4471F">تعارض مع: ' + esc(cl.join('، ')) + '</span>' : '') + '</span>' +
-          '<strong>' + (r.dup ? 'موجود' : (cl.length ? '<span class="pill" style="background:#FDECE6;color:#B4471F;border:1px solid #F0C0BC">تعارض</span>' : esc(r.service))) + '</strong></div>';
+          '<strong>' + tag + '</strong></div>';
       }).join('') + '</div>' +
       (rows.length > 40 ? '<p class="small muted">معروض أول ٤٠ صف بس.</p>' : '') +
       '<div class="sheet-actions">' +
@@ -2140,7 +2152,7 @@
   }
 
   function addOnlineRows() {
-    var rows = (ui.onlineRows || []).filter(function (r) { return !r.dup; });
+    var rows = (ui.onlineRows || []).filter(function (r) { return !r.dup && !r.dupForm; });
     var clashRows = rows.filter(function (r) { return r.clash && r.clash.length; });
     if (!clashRows.length) { addOnlineRowsNow(); return; }
     openModal('<div class="sheet-head"><h2>تأكيد التعارض</h2><button class="x big" data-act="close">✕</button></div>' +
@@ -2155,7 +2167,7 @@
   }
 
   function addOnlineRowsNow() {
-    var rows = (ui.onlineRows || []).filter(function (r) { return !r.dup; });
+    var rows = (ui.onlineRows || []).filter(function (r) { return !r.dup && !r.dupForm; });
     var added = 0, conflicted = 0;
     rows.forEach(function (r) {
       var f = E.findOrCreatePatient(store, r.name, r.phone);
@@ -2204,7 +2216,7 @@
         if (!pf.ok) { toast(pf.error, 'err'); return; }
         var mk = markExisting(pf.rows);
         var fr = mk.filter(function (r) { return !r.dup; });
-        store.settings.feedSeen = Math.max(0, ((jf && typeof jf.count === 'number') ? jf.count : mk.length) - fr.length);
+        store.settings.feedSeen = Math.max(0, ((jf && typeof jf.count === 'number') ? jf.count : mk.length) - fr.length - mk.filter(function (r) { return r.dupForm; }).length);
         store.settings.onlineLastPull = new Date().toISOString();
         E.save(store);
         if (!fr.length) {
