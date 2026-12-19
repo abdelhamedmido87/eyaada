@@ -23,8 +23,15 @@
 
   var AR = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
 
+  /* اللغة الحالية — بتتقرا من التخزين في كل نداء عشان مايبقاش فيه حالة قديمة */
+  function isEn() {
+    try { return window.localStorage.getItem('eyaada_lang') === 'en'; } catch (e) { return false; }
+  }
+
   function toAr(s) {
-    return String(s == null ? '' : s).replace(/[0-9]/g, function (d) { return AR[+d]; });
+    var t = String(s == null ? '' : s);
+    if (isEn()) return t;
+    return t.replace(/[0-9]/g, function (d) { return AR[+d]; });
   }
 
   function toEn(s) {
@@ -57,7 +64,7 @@
     return (neg ? '-' : '') + toAr(parts.join('.'));
   }
 
-  function money(n) { return fmtNum(n) + ' ج.م'; }
+  function money(n) { return fmtNum(n) + (isEn() ? ' EGP' : ' ج.م'); }
 
   function pad(n) { return String(n).padStart(2, '0'); }
   function isoOf(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
@@ -77,29 +84,41 @@
 
   var WEEKDAYS = ['الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'];
   var MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  var WEEKDAYS_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  var WEEKDAYS_EN_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  var MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  var MONTHS_EN_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
   function weekdayName(iso) {
     var d = parseISO(iso);
-    return d ? WEEKDAYS[d.getDay()] : '';
+    if (!d) return '';
+    return isEn() ? WEEKDAYS_EN[d.getDay()] : WEEKDAYS[d.getDay()];
+  }
+  function weekdayShort(iso) {
+    var d = parseISO(iso);
+    if (!d) return '';
+    return isEn() ? WEEKDAYS_EN_SHORT[d.getDay()] : WEEKDAYS[d.getDay()];
   }
 
   function fmtDate(iso) {
     var d = parseISO(iso);
     if (!d) return '';
+    if (isEn()) return MONTHS_EN_SHORT[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear();
     return toAr(d.getDate()) + ' ' + MONTHS[d.getMonth()] + ' ' + toAr(d.getFullYear());
   }
 
   function fmtDateFull(iso) {
     var d = parseISO(iso);
     if (!d) return '';
+    if (isEn()) return WEEKDAYS_EN_SHORT[d.getDay()] + ', ' + MONTHS_EN_SHORT[d.getMonth()] + ' ' + d.getDate();
     return weekdayName(iso) + ' ' + toAr(d.getDate()) + ' ' + MONTHS[d.getMonth()];
   }
 
   function dayPhrase(iso, today) {
     var t = today || todayISO();
-    if (iso === t) return 'النهاردة';
-    if (iso === addDays(t, 1)) return 'بكرة';
-    if (iso === addDays(t, -1)) return 'امبارح';
+    if (iso === t) return isEn() ? 'Today' : 'النهاردة';
+    if (iso === addDays(t, 1)) return isEn() ? 'Tomorrow' : 'بكرة';
+    if (iso === addDays(t, -1)) return isEn() ? 'Yesterday' : 'امبارح';
     return fmtDateFull(iso);
   }
 
@@ -118,8 +137,9 @@
     var min = toMinutes(hhmm);
     var h = Math.floor(min / 60);
     var mm = min % 60;
-    var suffix = h < 12 ? 'ص' : 'م';
     var h12 = h % 12 === 0 ? 12 : h % 12;
+    if (isEn()) return h12 + ':' + pad(mm) + ' ' + (h < 12 ? 'AM' : 'PM');
+    var suffix = h < 12 ? 'ص' : 'م';
     return toAr(h12) + ':' + toAr(pad(mm)) + ' ' + suffix;
   }
 
@@ -613,7 +633,7 @@
     STATUS: STATUS, DEFAULT_SERVICES: DEFAULT_SERVICES,
     toAr: toAr, toEn: toEn, num: num, round2: round2, fmtNum: fmtNum, money: money,
     isoOf: isoOf, todayISO: todayISO, parseISO: parseISO, addDays: addDays,
-    weekdayName: weekdayName, fmtDate: fmtDate, fmtDateFull: fmtDateFull, dayPhrase: dayPhrase,
+    weekdayName: weekdayName, weekdayShort: weekdayShort, fmtDate: fmtDate, fmtDateFull: fmtDateFull, dayPhrase: dayPhrase,
     toMinutes: toMinutes, fromMinutes: fromMinutes, fmtTime: fmtTime, nowMinutes: nowMinutes,
     uid: uid, phoneKey: phoneKey, normName: normName,
     defaultStore: defaultStore, normalizeStore: normalizeStore, load: load, save: save,
