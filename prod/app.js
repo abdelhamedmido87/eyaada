@@ -122,11 +122,54 @@
   }
   function byId(id) { return document.getElementById(id); }
   function money(n) { return E.money(n); }
+  /* ---------- دفع حجوزات التطبيق للجسر (عشان صفحة المرضى تشوفها) ---------- */
+  var bridgeTimer = null;
+  function scheduleBridgeSync() {
+    if (bridgeTimer) clearTimeout(bridgeTimer);
+    bridgeTimer = setTimeout(syncBridgeBookings, 1500);
+  }
+  function bridgeTok() {
+    var m = String(feedUrlNow() || '').match(/[?&]t=([A-Za-z0-9]+)/);
+    return m ? m[1] : '';
+  }
+  function bridgePost(payload) {
+    var u = feedUrlNow();
+    if (!u) return Promise.resolve(false);
+    return fetch(String(u).split('?')[0], {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    }).then(function (r) { return r.json(); })
+      .then(function (j) { return !!(j && j.ok); })
+      .catch(function () { return false; });
+  }
+  function syncBridgeBookings() {
+    var tk = bridgeTok();
+    if (!tk || !navigator.onLine) return;
+    var t = E.todayISO();
+    store.appointments.forEach(function (a) {
+      if (a.fromForm || !a.date || !a.time) return;
+      if (a.status === 'cancelled') {
+        if (a.bridgeSynced && !a.bridgeReleased) {
+          bridgePost({ op: 'appbook', t: tk, date: a.date, time: a.time, free: true }).then(function (ok) {
+            if (ok) { a.bridgeReleased = true; persist(true); }
+          });
+        }
+        return;
+      }
+      if (a.bridgeSynced || a.date < t) return;
+      bridgePost({ op: 'appbook', t: tk, date: a.date, time: a.time }).then(function (ok) {
+        if (ok) { a.bridgeSynced = true; persist(true); }
+      });
+    });
+  }
+
   function persist(skipDirty) {
     if (!skipDirty && driveState() === 'active') store.settings.driveDirty = true;
     E.save(store);
     idbMirror();
     if (!skipDirty) scheduleDriveBackup();
+    scheduleBridgeSync();
   }
 
   /* ---------- نسخة إضافية على IndexedDB (أمان أكتر للتخزين) ---------- */
@@ -2195,7 +2238,7 @@
         id: E.uid('a'), patientId: f.patient.id, name: r.name, phone: r.phone,
         date: r.date, time: time, service: r.service,
         price: E.servicePrice(store, r.service), status: 'waiting',
-        notes: r.notes || '', conflictWith: clash, createdAt: new Date().toISOString()
+        notes: r.notes || '', conflictWith: clash, fromForm: true, createdAt: new Date().toISOString()
       });
       added++;
     });
