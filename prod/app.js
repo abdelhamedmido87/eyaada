@@ -2128,8 +2128,10 @@
     ui.onlineRows = rows;
     var html = '<div class="sheet-head"><h2>حجوزات من ' + esc(source) + '</h2><button class="x big" data-act="close">✕</button></div>' +
       '<p class="small">' + (fresh.length
-        ? 'لقيت ' + E.toAr(rows.length) + ' حجز في الفورم، منهم ' + E.toAr(fresh.length) + ' جديد' + (rows.length - fresh.length ? ' و' + E.toAr(rows.length - fresh.length) + ' موجود عندك بالفعل' : '') + '.'
-        : 'لقيت ' + E.toAr(rows.length) + ' حجز في الفورم، وكلهم موجودين عندك بالفعل.') + '</p>' +
+        ? 'لقيت ' + E.toAr(rows.length) + ' حجز في الفورم، منهم ' + E.toAr(fresh.length) + ' جديد' +
+          (rows.filter(function (r) { return r.dup; }).length ? ' و' + E.toAr(rows.filter(function (r) { return r.dup; }).length) + ' موجود عندك بالفعل' : '') +
+          (dupForms.length ? ' و' + E.toAr(dupForms.length) + ' حجز مكرر' : '') + '.'
+        : 'لقيت ' + E.toAr(rows.length) + ' حجز في الفورم، ومفيش فيهم جديد.') + '</p>' +
       (dupForms.length ? '<p class="small muted">فيه ' + E.toAr(dupForms.length) + ' حجز مكرر من نفس المريض — مش هيتضاف.</p>' : '') +
       (clashes.length ? '<div class="card" style="border-color:#F0C0BC;background:#FFF6F5;padding:10px;margin-bottom:8px">' +
         '<strong class="small">فيه ' + E.toAr(clashes.length) + ' حجز على نفس ميعاد موعد موجود</strong>' +
