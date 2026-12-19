@@ -971,7 +971,7 @@
       '<input type="date" id="date-jump" value="' + ui.date + '" style="border:1px solid var(--line);border-radius:11px;padding:8px;background:#fff;max-width:150px">' +
       '</div>';
 
-    html += '<div class="list-head"><h2>مواعيد ' + esc(E.dayPhrase(ui.date)) + '</h2><span class="count">' + E.toAr(list.length) + ' موعد</span></div>';
+    html += '<div class="list-head"><h2>' + (langNow() === 'en' ? 'Appointments — ' : 'مواعيد ') + esc(E.dayPhrase(ui.date)) + '</h2><span class="count">' + E.toAr(list.length) + ' موعد</span></div>';
     html += '<div class="card">' + (list.length ? list.map(function (a) { return apptRowHTML(a, clashNames(list, a)); }).join('') :
       '<div class="empty"><span class="big-emoji">📅</span><p>اليوم ده فاضي</p></div>') + '</div>';
     html += creditHTML();
