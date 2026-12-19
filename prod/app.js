@@ -258,7 +258,7 @@
     'زراعة': 'Implant',
     'تبييض': 'Whitening',
     'مريض': 'patient',
-    'موعد': 'appointment',
+    'موعد': 'Appointment',
     'حجز': 'booking',
     'جلسة': 'session',
     'خطة': 'plan',
