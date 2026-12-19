@@ -21,6 +21,69 @@
     document.documentElement.setAttribute('dir', en ? 'ltr' : 'rtl');
   }
   var TR = {
+    'اللينك مش شكله لينك حجوزات: لازم يبدأ بـ https://script.google.com/macros/s/ وجوّاه /exec?t=': 'That doesn\'t look like a bookings link: it must start with https://script.google.com/macros/s/ and contain /exec?t=',
+    '. جرّب تاني بعد شوية.': '. Try again in a moment.',
+    'الشبكة أو المتصفح منع تحميل اللينك. جرّب من Chrome أو من شبكة تانية (واي فاي بدل الداتا أو العكس).': 'The network or browser blocked the link. Try Chrome or another network (Wi-Fi instead of mobile data, or the other way round).',
+    '). البيانات محفوظة على الجهاز.': ') — your data is saved on this device.',
+    ') — البيانات محفوظة على الجهاز.': ') — your data is saved on this device.',
+    'مش قادر أتأكد إن النسخة اللي على درايف هي نفسها اللي آخر نسخة شافها الجهاز ده، فمفيش رفع.': 'Can\'t confirm the Drive copy matches the last backup this device saw, so nothing was uploaded.',
+    'النسخة اللي على درايف اتعدلت من جهاز تاني بعد آخر نسخة شافها الجهاز ده. مفيش أي حاجة اتكتبت، ومفيش رفع.': 'The Drive copy was changed by another device after the last backup this device saw. Nothing was written and nothing was uploaded.',
+    '). جرّب «استيراد ملف CSV».': ') — try “Import CSV file”.',
+    'اتنسخت بيانات المركز': 'Clinic details copied',
+    'اتفعّل — بسحب الحجوزات دلوقتي': 'Connected — pulling bookings now',
+    'عيادة الأسنان': 'Dental clinic',
+    'خطط العلاج والفلوس ومواعيد بكرة': 'Treatment plans, balances and tomorrow\'s appointments',
+    'بيانات العيادة والنسخ الاحتياطي': 'Clinic details and backup',
+    'لسه مفيش حجز النهاردة': 'No bookings yet today',
+    'تطبيق عيادة د. عمرو': 'Dr. Amr\'s clinic app',
+    'مفيش مواعيد بكرة': 'No appointments tomorrow',
+    'المتصفح ده مش بيدعم الإشعارات (زي المتصفح اللي جوه واتساب أو فيسبوك). افتح التطبيق من Chrome أو سفاري.': 'This browser doesn\'t support notifications (like the browser inside WhatsApp or Facebook). Open the app in Chrome or Safari.',
+    'على الآيفون: ضيف التطبيق على الشاشة الرئيسية الأول، وبعدين فعّل الإشعارات من هنا.': 'On iPhone: add the app to the Home Screen first, then turn notifications on from here.',
+    'جاري تجهيز الإشعارات… لو فضلت كده، متصفحك مش بيدعمها.': 'Getting notifications ready… if it stays like this, your browser doesn\'t support them.',
+    'الإشعارات مرفوضة. فعّلها من إعدادات الموبايل: الإعدادات ← الإشعارات ← التطبيق ده ← السماح.': 'Notifications are blocked. Turn them on from your phone settings: Settings → Notifications → this app → Allow.',
+    'لسه محتاج موافقتك على الإشعارات — اضغط «فعّل الإشعارات» تحت.': 'Waiting for your permission — tap “Enable notifications” below.',
+    'الإشعارات مفعّلة على الجهاز ده. هيوصلك تنبيه أول ما حجز جديد يدخل.': 'Notifications are on for this device. You\'ll be alerted as soon as a new booking comes in.',
+    'المتصفح مسموح، بس الجهاز لسه مش متسجل عندنا. اضغط «فعّل الإشعارات» تاني، ولو فضلت الحالة كده ابعتلي كود التسجيل اللي تحت.': 'The browser is allowed, but this device isn\'t registered yet. Tap “Enable notifications” again; if it stays like this, send me the registration code below.',
+    'حالة التسجيل: لسه بتجرب': 'Registration: still trying',
+    'حالة التسجيل: مفيش كود اشتراك على الجهاز ده': 'Registration: no subscription code on this device',
+    'المتصفح ده مش بيدعم الإشعارات — افتح التطبيق من Chrome': 'This browser doesn\'t support notifications — open the app in Chrome',
+    'الإشعارات اتفعّلت — بجّهز التسجيل': 'Notifications turned on — registering the device',
+    'الإشعارات مرفوضة — فعّلها من إعدادات الموبايل': 'Notifications are blocked — turn them on from phone settings',
+    'مش قادر أطلب إذن الإشعارات — جرّب تقفل التطبيق وتفتحه': 'Can\'t ask for notification permission — close the app and open it again',
+    'مش قادر أطلب إذن الإشعارات': 'Can\'t ask for notification permission',
+    'الإشعارات لسه بتجهز… جرّب تاني بعد ثانية': 'Notifications are still getting ready… try again in a second',
+    'ده وضع تجريبي: اللينك مدمج في الكود عشان أي جهاز يشتغل من غير إعداد. في وضع التشغيل الحقيقي الكود هيتكتب مرة واحدة على أجهزة العيادة ويتخزن على الجهاز بس.': 'This is demo mode: the link is built into the code so any device works without setup. In production the code is entered once on the clinic devices and stored on the device only.',
+    'تبدأ': 'Opens',
+    'تنتهي': 'Closes',
+    'مدة الموعد (دقيقة)': 'Slot length (minutes)',
+    'يوم الإجازة': 'Day off',
+    'خدمة جديدة': 'New service',
+    'الرقم ده بيظهر للمرضى في رسائل الواتساب وفي صفحة «عن المركز». تقدر تغيّره من هنا في أي وقت.': 'This number shows to patients in WhatsApp messages and on the About page. You can change it here anytime.',
+    'الحجز مايقترحش مواعيد في اليوم ده.': 'Booking won\'t offer times on this day.',
+    'السعر هنا هو الافتراضي اللي بيتحط لوحده وقت الحجز، وتقدر تغيّره لكل موعد.': 'The price here is the default filled in at booking; you can change it for each appointment.',
+    'السحب شغال تلقائي على لينك العيادة. مش محتاج تلصق حاجة ولا تسجل دخول بجوجل: البرنامج بيسحب الحجوزات الجديدة لوحده أول ما تفتحه والنت شغال.': 'Pulling from the clinic link is automatic. You don\'t need to paste anything or sign in to Google: the app pulls new bookings by itself as soon as you open it with a connection.',
+    'لو ظهرت رسالة خطأ، ابعتلي الكود اللي في آخرها.': 'If an error message appears, send me the code at the end of it.',
+    'متقدم: تغيير لينك الحجوزات': 'Advanced: change the bookings link',
+    'الطريقة القديمة (قراءة الشيت بحساب جوجل)': 'The old way (reading the sheet with a Google account)',
+    'عشان تنقل البيانات من غير حساب: «مشاركة البيانات» بيديك كود، وفي الجهاز التاني «استلام بيانات» والصق الكود. أو استخدم ملف نسخة.': 'To move data without an account: “Share data” gives you a code; on the other device use “Receive data” and paste the code. Or use a backup file.',
+    'رنة قصيرة أول ما حجز جديد يوصل من الفورم — مرة واحدة لكل حجز، مش كل ما تفتح التطبيق. لو التطبيق مقفول، الصوت مايشتغلش على الآيفون؛ الحجز بيظهر أول ما تفتح التطبيق.': 'A short beep when a new form booking arrives — once per booking, not every time you open the app. If the app is closed, sound won\'t play on iPhone; the booking shows as soon as you open the app.',
+    'اللغة محفوظة على الجهاز ده.': 'The language is saved on this device.',
+    'تثبيت التطبيق': 'Install the app',
+    'ثبّت التطبيق على شاشة الموبايل عشان يفتح أسرع وبياناتك تفضل في أمان.': 'Install the app on your phone\'s home screen so it opens faster and your data stays safe.',
+    'بيشتغل على الموبايل والكمبيوتر ومن غير إنترنت. كل البيانات (المرضى، المواعيد، المدفوعات) متخزنة على الجهاز ده بس، ومفيش سيرفر بيخزنها. لو ربطت جوجل، النسخة بتروح على Drive بتاعك انت.': 'Works on phone and computer, and offline. All data (patients, appointments, payments) is stored on this device only; no server keeps it. If you connect Google, the backup goes to your own Drive.',
+    'عشان تحدّث البرنامج: افتحه والنت شغال، واقفل وافتح تاني.': 'To update the app: open it with a connection, then close and open it again.',
+    'التنبيهات: البرنامج بيفكرك وهو مفتوح (شاشة «النهاردة» فيها الموعد الجاي). تنبيهات الموبايل برّه التطبيق مش مضمونة على الآيفون، فمتّكلش عليها.': 'Reminders: the app reminds you while it\'s open (the Today screen shows the next appointment). Phone notifications outside the app aren\'t guaranteed on iPhone, so don\'t rely on them.',
+    'خلي نسخة على جوجل من وقت للتاني، عشان لو الجهاز اتغير أو اتمسح تبقى البيانات موجودة.': 'Keep a Google backup from time to time, so the data survives if the device changes or is wiped.',
+    'عليهم فلوس': 'Owe money',
+    'إجمالي المتأخر': 'Total outstanding',
+    'غير مسدد': 'Unpaid',
+    'مسدد': 'Paid',
+    'مفيش مرضى بالبحث ده': 'No patients match this search',
+    'الزيارات والكشوفات': 'Visits and charges',
+    'خطط العلاج والفلوس': 'Treatment plans and balances',
+    'مجاش': 'No-show',
+    'صنع بواسطة عبد الحميد صلاح — كل الحقوق محفوظة': 'Made by Abdel Hamed Salah — all rights reserved',
+    'البيانات محفوظة على الجهاز ده بس': 'Data is saved on this device only',
     'ملف المريض': 'Patient file',
     'ملف مريض': 'Patient file',
     'خطة العلاج': 'Treatment plan',
@@ -249,6 +312,20 @@
     [/^· آخرها (.+)$/, function (m) { return '· last ' + m[1]; }],
     [/^منتظر ·$/, function () { return 'Waiting ·'; }],
     [/^داخل ·$/, function () { return 'In ·'; }]
+
+    [/^([٠-٩0-9]+) موعد على نفس الميعاد: (.+)$/, function (m) { return m[1] + ' appointment(s) at the same time: ' + m[2]; }],
+    [/^([٠-٩0-9]+) حجز جديد من الفورم — اضغط للمراجعة$/, function (m) { return m[1] + ' new form booking — tap to review'; }],
+    [/^فيه تعارض في المواعيد$/, function () { return 'There is a clash in appointments'; }],
+    [/^منتظر · ([٠-٩0-9]+) خلص$/, function (m) { return 'Waiting · ' + m[1] + ' done'; }],
+    [/^عدد المرضى: (.+) · المواعيد: (.+) · المدفوعات: (.+)$/, function (m) { return 'Patients: ' + m[1] + ' · Appointments: ' + m[2] + ' · Payments: ' + m[3]; }],
+    [/^إجمالي المتأخر: (.+)$/, function (m) { return 'Total outstanding: ' + m[1]; }],
+    [/^الكل \(([٠-٩0-9]+)\)$/, function (m) { return 'All (' + m[1] + ')'; }],
+    [/^([٠-٩0-9]+) زيارة$/, function (m) { return m[1] + ' visit(s)'; }],
+    [/^([٠-٩0-9]+) زيارة$/, function (m) { return m[1] + ' visit(s)'; }],
+    [/^حد حجز من الفورم ولسه ماتضافش في المواعيد\.$/, function () { return 'Someone booked from the form and it is not in the schedule yet.'; }],
+    [/^اتضافوا في المواعيد\. راجعهم واتأكد منهم\.$/, function () { return 'They were added to the schedule. Review and confirm them.'; }],
+    [/^آخر سحب: (.+)$/, function (m) { return 'Last pull: ' + m[1]; }],
+    [/^مفيش متأخرات · ([٠-٩0-9]+) موعد بكرة$/, function (m) { return 'No outstanding balances · ' + m[1] + ' appointment(s) tomorrow'; }]
   ];
   var AR_DIGITS = { '٠': '0', '١': '1', '٢': '2', '٣': '3', '٤': '4', '٥': '5', '٦': '6', '٧': '7', '٨': '8', '٩': '9' };
   function latinDigits(s) { return String(s).replace(/[٠-٩]/g, function (d) { return AR_DIGITS[d] || d; }); }
@@ -696,8 +773,9 @@
   function timeHTML(t) {
     var m = E.toMinutes(t);
     var h = Math.floor(m / 60), mm = m % 60;
-    var suffix = h < 12 ? 'ص' : 'م';
     var h12 = h % 12 === 0 ? 12 : h % 12;
+    if (langNow() === 'en') return h12 + ':' + ('0' + mm).slice(-2) + '<small>' + (h < 12 ? 'AM' : 'PM') + '</small>';
+    var suffix = h < 12 ? 'ص' : 'م';
     return E.toAr(h12) + ':' + E.toAr(('0' + mm).slice(-2)) + '<small>' + suffix + '</small>';
   }
 
