@@ -311,7 +311,7 @@
     [/^([٠-٩0-9]{1,2}:[٠-٩0-9]{2}) ص$/, function (m) { return m[1] + ' AM'; }],
     [/^· آخرها (.+)$/, function (m) { return '· last ' + m[1]; }],
     [/^منتظر ·$/, function () { return 'Waiting ·'; }],
-    [/^داخل ·$/, function () { return 'In ·'; }]
+    [/^داخل ·$/, function () { return 'In ·'; }],
 
     [/^([٠-٩0-9]+) موعد على نفس الميعاد: (.+)$/, function (m) { return m[1] + ' appointment(s) at the same time: ' + m[2]; }],
     [/^([٠-٩0-9]+) حجز جديد من الفورم — اضغط للمراجعة$/, function (m) { return m[1] + ' new form booking — tap to review'; }],
