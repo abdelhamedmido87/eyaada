@@ -238,10 +238,10 @@
 
     if (ui.pendingRows && ui.pendingRows.length) {
       html += '<div class="card newpulse" style="border-color:#E8C97A;background:#FFFBF0">' +
-        '<strong>فيه ' + E.toAr(ui.pendingRows.length) + ' حجز جديد مستني على الشيت</strong>' +
+        '<strong>فيه ' + E.toAr(ui.pendingRows.length) + ' حجز جديد مستني على الفورم</strong>' +
         '<p class="small muted">حد حجز من الفورم ولسه ماتضافش في المواعيد.</p>' +
         '<div class="row-actions"><button class="btn small primary" data-act="pending-open">راجع الحجوزات</button>' +
-        '<button class="btn small" data-act="online-pull">سحب من الشيت</button></div></div>';
+        '<button class="btn small" data-act="online-pull">تحديث الحجوزات</button></div></div>';
     }
 
     if (store.settings.onlineNew > 0) {
