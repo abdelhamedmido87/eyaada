@@ -1026,12 +1026,15 @@
 
     html += '<div class="card">' +
       '<div class="list-head" style="margin-top:0"><h2>حجوزات الفورم</h2></div>' +
-      '<p class="small muted">الصق «لينك الحجوزات» اللي جالك من العيادة مرة واحدة وخلاص. البرنامج بيسحب الحجوزات الجديدة لوحده أول ما تفتحه والنت شغال، من غير أي تسجيل دخول بجوجل.</p>' +
-      '<div class="field" style="margin-top:10px"><label>لينك الحجوزات</label><input id="st-feed" dir="ltr" value="' + esc(s.feedUrl || '') + '" placeholder="https://script.google.com/macros/s/.../exec?t=..."></div>' +
-      '<div class="row-actions">' +
+      '<p class="small muted">السحب شغال تلقائي على لينك العيادة. مش محتاج تلصق حاجة ولا تسجل دخول بجوجل: البرنامج بيسحب الحجوزات الجديدة لوحده أول ما تفتحه والنت شغال.</p>' +
+      '<div class="row-actions" style="margin-top:10px">' +
         '<button class="btn small primary" data-act="online-pull">تحديث الحجوزات دلوقتي</button>' +
-        '<button class="btn small" data-act="feed-test">اختبار اللينك</button></div>' +
-      '<p class="small muted mt8">لو ظهرت رسالة خطأ، اضغط «اختبار اللينك» وابعتلي الكود اللي في آخر الرسالة.</p>' +
+        '<button class="btn small" data-act="feed-test">اختبار الاتصال</button></div>' +
+      '<p class="small muted mt8">لو ظهرت رسالة خطأ، ابعتلي الكود اللي في آخرها.</p>' +
+      '<details class="mt12"><summary class="small muted">متقدم: تغيير لينك الحجوزات</summary>' +
+        '<p class="small muted">ده لينك العيادة الافتراضي. غيّره بس لو العيادة عملت لينك جديد.</p>' +
+        '<div class="field"><input id="st-feed" dir="ltr" value="' + esc(s.feedUrl || '') + '" placeholder="' + esc(DEFAULT_FEED) + '"></div>' +
+      '</details>' +
       '<div class="row-actions"><button class="btn small" data-act="online-csv">استيراد ملف CSV</button></div>' +
       (s.onlineLastPull ? '<p class="small muted mt8">آخر سحب: ' + E.fmtDate(String(s.onlineLastPull).slice(0, 10)) + '</p>' : '') +
       '<div class="field" style="margin-top:10px"><label>لينك الفورم (للمرضى)</label><input id="st-form" dir="ltr" value="' + esc(s.formUrl || '') + '" placeholder="https://forms.gle/..."></div>' +
@@ -1255,7 +1258,9 @@
     } catch (e) { }
   }
   /* ---------- لينك الحجوزات (جسر Apps Script) ---------- */
-  function feedUrlNow() { return cleanFeedUrl(store.settings.feedUrl); }
+  var DEFAULT_FEED = 'https://script.google.com/macros/s/AKfycbwOOnAVOlc9KKztXmf-xxccajg0esWSZOdiLunJq8y52HeGhmW8fYmFpe-wLgxPQvVi/exec?t=03702d661d2df5fdcd7f7f85';
+
+  function feedUrlNow() { return cleanFeedUrl(store.settings.feedUrl || DEFAULT_FEED); }
 
   function cleanFeedUrl(u) {
     return String(u == null ? '' : u)
@@ -1368,11 +1373,15 @@
         ui.pendingRows = fresh.length ? marked : null;
         store.settings.onlineLastPull = new Date().toISOString();
         E.save(store);
+        try { localStorage.setItem('eyaada.feedChecked', '1'); } catch (e2) { }
         if (fresh.length) toast('فيه ' + E.toAr(fresh.length) + ' حجز جديد من الفورم — اضغط للمراجعة');
       }
     } catch (e) {
       ui.feedErr = feedErrMsg(e);
       ui.feedErrCode = (e && e.code) || '';
+      var first = false;
+      try { first = !localStorage.getItem('eyaada.feedChecked'); } catch (e3) { }
+      if (first) toast('السحب مش شغال: ' + ui.feedErr + (ui.feedErrCode ? ' (كود: ' + ui.feedErrCode + ')' : ''), 'err');
     }
     ui.feedBusy = false;
     if (ui.view === 'today' && !modalEl.innerHTML) render();
