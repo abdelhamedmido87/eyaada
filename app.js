@@ -1147,7 +1147,9 @@
   function pushStatusText() {
     if (isIOS() && !isStandalone()) return 'على الآيفون: ضيف التطبيق على الشاشة الرئيسية الأول، وبعدين فعّل الإشعارات من هنا.';
     if (!pushState.ready) return 'جاري تجهيز الإشعارات… لو فضلت كده، متصفحك مش بيدعمها.';
-    if (pushState.perm === false) return 'الإشعارات مرفوضة. فعّلها من إعدادات الموبايل: الإعدادات ← الإشعارات ← التطبيق ده ← السماح.';
+    var nat = (typeof Notification !== 'undefined') ? Notification.permission : '';
+    if (nat === 'denied' || (nat === '' && pushState.perm === false)) return 'الإشعارات مرفوضة. فعّلها من إعدادات الموبايل: الإعدادات ← الإشعارات ← التطبيق ده ← السماح.';
+    if (nat === 'default') return 'لسه محتاج موافقتك على الإشعارات — اضغط «فعّل الإشعارات» تحت.';
     if (pushState.sub) return 'الإشعارات مفعّلة على الجهاز ده. هيوصلك تنبيه أول ما حجز جديد يدخل.';
     return 'الإشعارات لسه مش مفعّلة على الجهاز ده.';
   }
