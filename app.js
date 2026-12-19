@@ -1221,6 +1221,7 @@
   var pushState = { ready: false, perm: false, sub: false, err: '' };
 
   function pushStatusText() {
+    if (!pushSupported()) return 'المتصفح ده مش بيدعم الإشعارات (زي المتصفح اللي جوه واتساب أو فيسبوك). افتح التطبيق من Chrome أو سفاري.';
     if (isIOS() && !isStandalone()) return 'على الآيفون: ضيف التطبيق على الشاشة الرئيسية الأول، وبعدين فعّل الإشعارات من هنا.';
     if (!pushState.ready) return 'جاري تجهيز الإشعارات… لو فضلت كده، متصفحك مش بيدعمها.';
     var nat = (typeof Notification !== 'undefined') ? Notification.permission : '';
@@ -1239,17 +1240,27 @@
     } catch (e) { pushState.err = String(e).slice(0, 60); }
   }
 
+  function pushSupported() {
+    return (typeof Notification !== 'undefined') && ('serviceWorker' in navigator) && ('PushManager' in window);
+  }
   function pushEnable() {
-    if (!window.OneSignalDeferred) { toast('المتصفح ده مش بيدعم الإشعارات', 'err'); return; }
-    window.OneSignalDeferred.push(function (OneSignal) {
+    if (!pushSupported()) {
+      toast('المتصفح ده مش بيدعم الإشعارات — افتح التطبيق من Chrome', 'err');
+      return;
+    }
+    var OS = window.OneSignal;
+    if (OS && OS.Notifications && typeof OS.Notifications.requestPermission === 'function') {
       try {
-        OneSignal.Notifications.requestPermission().then(function (ok) {
+        OS.Notifications.requestPermission().then(function (ok) {
           pushRefresh();
           toast(ok ? 'اتفعّلت الإشعارات على الجهاز ده' : 'الإشعارات مرفوضة — فعّلها من إعدادات الموبايل', ok ? 'ok' : 'err');
           render();
-        }, function () { toast('مش قادر أطلب إذن الإشعارات', 'err'); });
+        }, function () { toast('مش قادر أطلب إذن الإشعارات — جرّب تقفل التطبيق وتفتحه', 'err'); });
       } catch (e) { toast('مش قادر أطلب إذن الإشعارات', 'err'); }
-    });
+      return;
+    }
+    toast('الإشعارات لسه بتجهز… جرّب تاني بعد ثانية', 'err');
+    setTimeout(function () { if (window.OneSignal && window.OneSignal.Notifications) { pushRefresh(); render(); } }, 2000);
   }
 
   function pushCardHTML() {
