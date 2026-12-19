@@ -1140,6 +1140,51 @@
   }
 
   /* ---------- الإعدادات ---------- */
+
+  /* ---------- إشعارات الموبايل (OneSignal) ---------- */
+  var pushState = { ready: false, perm: false, sub: false, err: '' };
+
+  function pushStatusText() {
+    if (isIOS() && !isStandalone()) return 'على الآيفون: ضيف التطبيق على الشاشة الرئيسية الأول، وبعدين فعّل الإشعارات من هنا.';
+    if (!pushState.ready) return 'جاري تجهيز الإشعارات… لو فضلت كده، متصفحك مش بيدعمها.';
+    if (pushState.perm === false) return 'الإشعارات مرفوضة. فعّلها من إعدادات الموبايل: الإعدادات ← الإشعارات ← التطبيق ده ← السماح.';
+    if (pushState.sub) return 'الإشعارات مفعّلة على الجهاز ده. هيوصلك تنبيه أول ما حجز جديد يدخل.';
+    return 'الإشعارات لسه مش مفعّلة على الجهاز ده.';
+  }
+
+  function pushRefresh() {
+    if (!window.OneSignal) return;
+    try {
+      pushState.ready = true;
+      pushState.perm = !!(window.OneSignal.Notifications && window.OneSignal.Notifications.permission);
+      pushState.sub = !!(window.OneSignal.User && window.OneSignal.User.PushSubscription && window.OneSignal.User.PushSubscription.optedIn);
+    } catch (e) { pushState.err = String(e).slice(0, 60); }
+  }
+
+  function pushEnable() {
+    if (!window.OneSignalDeferred) { toast('المتصفح ده مش بيدعم الإشعارات', 'err'); return; }
+    window.OneSignalDeferred.push(function (OneSignal) {
+      try {
+        OneSignal.Notifications.requestPermission().then(function (ok) {
+          pushRefresh();
+          toast(ok ? 'اتفعّلت الإشعارات على الجهاز ده' : 'الإشعارات مرفوضة — فعّلها من إعدادات الموبايل', ok ? 'ok' : 'err');
+          render();
+        }, function () { toast('مش قادر أطلب إذن الإشعارات', 'err'); });
+      } catch (e) { toast('مش قادر أطلب إذن الإشعارات', 'err'); }
+    });
+  }
+
+  function pushCardHTML() {
+    return '<div class="card">' +
+      '<div class="list-head" style="margin-top:0"><h2>إشعارات الموبايل</h2></div>' +
+      '<p class="small muted" id="push-status">' + esc(pushStatusText()) + '</p>' +
+      '<div class="row-actions">' +
+      '<button class="btn primary" data-act="push-enable">فعّل الإشعارات على الجهاز ده</button>' +
+      '<button class="btn" data-act="push-refresh">تحديث الحالة</button></div>' +
+      (pushState.sub ? '<p class="small muted mt8">لو عايز توقفها: من إعدادات الموبايل.</p>' : '') +
+      '</div>';
+  }
+
   function settingsHTML() {
     var s = store.settings;
     var html = '<div class="card">' +
@@ -1231,6 +1276,8 @@
       '<div class="row-actions"><button class="btn ' + (soundOn() ? 'primary' : '') + '" data-act="sound-toggle">' +
         (soundOn() ? 'الصوت شغال — اضغط للإطفاء' : 'الصوت مقفول — اضغط للتشغيل') + '</button>' +
       '<button class="btn" data-act="sound-test">جرّب الرنة</button></div></div>';
+
+    html += pushCardHTML();
 
     html += installCardHTML();
 
@@ -2658,6 +2705,8 @@
       case 'online-csv': onlineCsv(); break;
       case 'online-add': addOnlineRows(); break;
       case 'online-add-yes': addOnlineRowsNow(); break;
+      case 'push-enable': pushEnable(); break;
+      case 'push-refresh': pushRefresh(); render(); toast(pushStatusText(), 'ok'); break;
       case 'sound-toggle': soundSet(!soundOn()); render(); toast(soundOn() ? 'الصوت شغال' : 'الصوت مقفول', 'ok'); break;
       case 'theme-toggle': { var t2 = themeNow() === 'dark' ? 'light' : 'dark'; applyTheme(t2); render(); break; }
       case 'sound-test': audioUnlock(); if (beep(0.3)) toast('دي الرنة اللي هتسمعها', 'ok'); else toast('المتصفح مش بيسمح بالصوت دلوقتي', 'err'); break;
@@ -2734,6 +2783,10 @@
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
       navigator.serviceWorker.register('sw.js').catch(function () { });
     }
+    if (window.OneSignalDeferred) {
+      window.OneSignalDeferred.push(function () { pushRefresh(); if (ui.view === 'settings') render(); });
+    }
+    setTimeout(function () { pushRefresh(); }, 3000);
     setTimeout(function () { driveSyncOnOpen(false); }, 2500);
     setTimeout(function () { feedAutoCheck(true); }, 1200);
     /* سحب كل ٢٠ ثانية طول ما التطبيق ظاهر، وبس */
