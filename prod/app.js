@@ -21,6 +21,7 @@
     document.documentElement.setAttribute('dir', en ? 'ltr' : 'rtl');
   }
   var TR = {
+    'حجز جديد في العيادة': 'New booking at the clinic',
     'كشوفات': 'Charges',
     'واتساب': 'WhatsApp',
     'اتصال': 'Call',
@@ -1919,7 +1920,7 @@
       ui.pendingRows = fresh.length ? marked : null;
       if (fresh.length) {
         newBookingBeep(marked);
-        toast('فيه ' + E.toAr(fresh.length) + ' حجز جديد على الشيت — اضغط للمراجعة');
+        toast('حجز جديد في العيادة');
         if (ui.view === 'today') render();
       }
     } catch (e) { }
@@ -2060,7 +2061,7 @@
         E.save(store);
         try { localStorage.setItem('eyaada.feedChecked', '1'); } catch (e2) { }
         if (fresh.length) newBookingBeep(marked);
-        if (fresh.length) toast('فيه ' + E.toAr(fresh.length) + ' حجز جديد من الفورم — اضغط للمراجعة');
+        if (fresh.length) toast('حجز جديد في العيادة');
       }
     } catch (e) {
       ui.feedErr = feedErrMsg(e);
