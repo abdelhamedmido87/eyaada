@@ -38,7 +38,100 @@
   function persist(skipDirty) {
     if (!skipDirty && driveState() === 'active') store.settings.driveDirty = true;
     E.save(store);
+    idbMirror();
     if (!skipDirty) scheduleDriveBackup();
+  }
+
+  /* ---------- نسخة إضافية على IndexedDB (أمان أكتر للتخزين) ---------- */
+  var IDB_NAME = 'eyaada_db', IDB_STORE = 'kv', IDB_KEY = 'store';
+  var idbTimer = null;
+
+  function idbOpen() {
+    return new Promise(function (res, rej) {
+      if (typeof indexedDB === 'undefined') return rej(new Error('noidb'));
+      var rq = indexedDB.open(IDB_NAME, 1);
+      rq.onupgradeneeded = function () { if (!rq.result.objectStoreNames.contains(IDB_STORE)) rq.result.createObjectStore(IDB_STORE); };
+      rq.onsuccess = function () { res(rq.result); };
+      rq.onerror = function () { rej(rq.error || new Error('idb')); };
+    });
+  }
+
+  function idbPut(rec) {
+    return idbOpen().then(function (db) {
+      return new Promise(function (res, rej) {
+        var tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put(rec, IDB_KEY);
+        tx.oncomplete = function () { res(true); };
+        tx.onerror = function () { rej(tx.error || new Error('idb')); };
+      });
+    });
+  }
+
+  function idbGet() {
+    return idbOpen().then(function (db) {
+      return new Promise(function (res, rej) {
+        var tx = db.transaction(IDB_STORE, 'readonly');
+        var r = tx.objectStore(IDB_STORE).get(IDB_KEY);
+        r.onsuccess = function () { res(r.result || null); };
+        r.onerror = function () { rej(r.error || new Error('idb')); };
+      });
+    });
+  }
+
+  function idbMirror() {
+    clearTimeout(idbTimer);
+    idbTimer = setTimeout(function () {
+      try { idbPut({ store: store, at: Date.now() }).catch(function () { }); } catch (e) { }
+    }, 800);
+  }
+
+  function idbRestore() {
+    var n = (store.patients || []).length + (store.appointments || []).length + (store.payments || []).length + ((store.plans || []).length);
+    if (n) return;
+    idbGet().then(function (rec) {
+      var cand = rec && rec.store;
+      if (!cand) return;
+      var c = E.normalizeStore(cand);
+      var m = (c.patients || []).length + (c.appointments || []).length + (c.payments || []).length + ((c.plans || []).length);
+      if (!m) return;
+      store = c;
+      E.save(store);
+      toast('رجّعت بياناتك المحفوظة على الجهاز', 'ok');
+      render();
+    }).catch(function () { });
+  }
+
+  /* ---------- الجهاز والتثبيت ---------- */
+  function isIOS() {
+    var ua = navigator.userAgent || '';
+    return /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  }
+
+  function isStandalone() {
+    return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  }
+
+  function installCardHTML() {
+    var html = '<div class="card"><div class="list-head" style="margin-top:0"><h2>تثبيت التطبيق</h2></div>';
+    if (isStandalone()) {
+      return html + '<p class="small muted">التطبيق متثبت على الشاشة الرئيسية ✓ ده أحسن وضع: بيفتح أسرع، والبيانات بتفضل محفوظة أكتر.</p></div>';
+    }
+    if (isIOS()) {
+      return html +
+        '<p class="small">التثبيت على الآيفون خطوتين:</p>' +
+        '<ol class="small muted" style="margin:6px 18px 0;padding:0;line-height:2">' +
+        '<li>افتح التطبيق في <strong>سفاري</strong>.</li>' +
+        '<li>اضغط زر <strong>المشاركة</strong> (المربع اللي فوقه سهم).</li>' +
+        '<li>اختار <strong>«إضافة إلى الشاشة الرئيسية»</strong> وبعدها <strong>«إضافة»</strong>.</li></ol>' +
+        '<p class="small" style="color:#8A5F13;margin-top:10px">مهم على الآيفون: سفاري بيمسح بيانات المواقع اللي مش متثبتة على الشاشة الرئيسية لو قعدت فترة من غير استخدام. التثبيت شرط إن بيانات المرضى تفضل، والنسخة على جوجل هي الأمان التاني.</p></div>';
+    }
+    html += '<p class="small muted">ثبّت التطبيق على شاشة الموبايل عشان يفتح أسرع وبياناتك تفضل في أمان.</p>';
+    if (ui.deferredPrompt) {
+      html += '<div class="row-actions"><button class="btn primary" data-act="install">تثبيت التطبيق</button></div>';
+    } else {
+      html += '<p class="small muted mt8">من قائمة المتصفح (⋮) اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».</p>';
+    }
+    return html + '</div>';
   }
   function toast(msg, kind) {
     toastEl.textContent = msg;
@@ -937,9 +1030,14 @@
       (s.lastBackup ? '<p class="small muted mt8">آخر نسخة على الجهاز: ' + E.fmtDate(s.lastBackup) + '</p>' : '') +
       '</div>';
 
+    html += installCardHTML();
+
     html += '<div class="card"><div class="list-head" style="margin-top:0"><h2>عن البرنامج</h2></div>' +
       '<p class="small">بيشتغل على الموبايل والكمبيوتر ومن غير إنترنت. كل البيانات (المرضى، المواعيد، المدفوعات) متخزنة على الجهاز ده بس، ومفيش سيرفر بيخزنها. لو ربطت جوجل، النسخة بتروح على Drive بتاعك انت.</p>' +
       '<p class="small muted mt8">عشان تحدّث البرنامج: افتحه والنت شغال، واقفل وافتح تاني.</p>' +
+      (isIOS()
+        ? '<p class="small" style="color:#8A5F13">على الآيفون: لازم تضيف التطبيق على الشاشة الرئيسية (مشاركة ← إضافة إلى الشاشة الرئيسية). من غير كده سفاري ممكن يمسح بيانات المواقع بعد فترة من غير استخدام، والبيانات اللي على الجهاز تضيع. واعمل نسخة على جوجل من وقت للتاني.</p>'
+        : '<p class="small muted mt8">خلي نسخة على جوجل من وقت للتاني، عشان لو الجهاز اتغير أو اتمسح تبقى البيانات موجودة.</p>') +
       '<p class="small muted mt8">عدد المرضى: ' + E.toAr(store.patients.length) + ' · المواعيد: ' + E.toAr(store.appointments.length) + ' · المدفوعات: ' + E.toAr(store.payments.length) + '</p>' +
       '<div class="row-actions"><button class="btn small" data-act="add-demo">إضافة بيانات تجريبية</button></div>' +
       '</div>';
@@ -2256,6 +2354,12 @@
       }
       case 'online-pull': onlinePull(); break;
       case 'feed-test': feedTest(); break;
+      case 'install':
+        if (ui.deferredPrompt) {
+          ui.deferredPrompt.prompt();
+          ui.deferredPrompt.userChoice.then(function () { ui.deferredPrompt = null; render(); });
+        }
+        break;
       case 'pending-open': if (ui.pendingRows) showOnlinePreview(ui.pendingRows, 'الفورم'); break;
       case 'online-csv': onlineCsv(); break;
       case 'online-add': addOnlineRows(); break;
@@ -2328,6 +2432,7 @@
   /* ---------- بدء التشغيل ---------- */
   function init() {
     render();
+    idbRestore();
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
       navigator.serviceWorker.register('sw.js').catch(function () { });
     }
