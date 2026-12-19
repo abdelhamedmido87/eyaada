@@ -19,7 +19,8 @@
     pendingRows: null,
     feedErr: null,
     feedErrCode: '',
-    feedBusy: false
+    feedBusy: false,
+    installDismiss: false
   };
 
   var appEl = document.getElementById('app');
@@ -81,22 +82,33 @@
   function idbMirror() {
     clearTimeout(idbTimer);
     idbTimer = setTimeout(function () {
-      try { idbPut({ store: store, at: Date.now() }).catch(function () { }); } catch (e) { }
+      var at = Date.now();
+      try {
+        idbPut({ store: store, at: at }).then(function () {
+          try { localStorage.setItem('eyaada_saved_at', String(at)); } catch (e) { }
+        }).catch(function () { });
+      } catch (e) { }
     }, 800);
   }
 
+  function storeCount(x) {
+    return (x.patients || []).length + (x.appointments || []).length + (x.payments || []).length + ((x.plans || []).length);
+  }
+
   function idbRestore() {
-    var n = (store.patients || []).length + (store.appointments || []).length + (store.payments || []).length + ((store.plans || []).length);
-    if (n) return;
+    var localAt = 0;
+    try { localAt = Number(localStorage.getItem('eyaada_saved_at') || 0); } catch (e) { }
     idbGet().then(function (rec) {
       var cand = rec && rec.store;
       if (!cand) return;
+      var recAt = Number(rec.at || 0);
+      if (storeCount(store) && recAt <= localAt) return;
       var c = E.normalizeStore(cand);
-      var m = (c.patients || []).length + (c.appointments || []).length + (c.payments || []).length + ((c.plans || []).length);
-      if (!m) return;
+      if (!storeCount(c)) return;
       store = c;
       E.save(store);
-      toast('رجّعت بياناتك المحفوظة على الجهاز', 'ok');
+      try { localStorage.setItem('eyaada_saved_at', String(recAt || Date.now())); } catch (e) { }
+      toast('رجّعت بياناتك من النسخة المحفوظة على الجهاز', 'ok');
       render();
     }).catch(function () { });
   }
@@ -314,6 +326,26 @@
         '<div class="mini teal"><span>محصّل النهاردة</span><strong>' + money(E.totals(store, t).collectedToday) + '</strong></div>' +
         '<div class="mini gold"><span>كشوفات النهاردة</span><strong>' + money(st.doneValue) + '</strong></div>' +
       '</div></div>';
+
+    if (isIOS() && !isStandalone() && !ui.installDismiss) {
+      html += '<div class="card" style="border-color:#CBE0F8;background:#F4F9FF">' +
+        '<strong>ضيف التطبيق على الشاشة الرئيسية</strong>' +
+        '<p class="small muted">عشان بيانات المرضى تفضل محفوظة على الآيفون: اضغط زر <strong>المشاركة</strong> في سفاري ← <strong>«إضافة إلى الشاشة الرئيسية»</strong> ← <strong>«إضافة»</strong>.</p>' +
+        '<div class="row-actions"><button class="btn small" data-act="go-settings">التفاصيل</button>' +
+        '<button class="btn small ghost" data-act="install-hide">مش دلوقتي</button></div></div>';
+    }
+
+    var nowM = E.nowMinutes();
+    var nxt = list.filter(function (a) {
+      return (a.status === 'waiting' || a.status === 'in') && E.toMinutes(a.time) >= nowM - 10;
+    }).sort(function (a, b) { return E.toMinutes(a.time) - E.toMinutes(b.time); })[0];
+    if (nxt) {
+      var diff = E.toMinutes(nxt.time) - nowM;
+      var when = diff <= 0 ? 'دلوقتي' : (diff <= 60 ? 'بعد ' + E.toAr(diff) + ' دقيقة' : 'الساعة ' + E.fmtTime(nxt.time));
+      html += '<div class="card" style="border-color:#E8C97A;background:#FFFBF0">' +
+        '<strong>الموعد الجاي: ' + esc(nxt.name) + ' — ' + esc(when) + '</strong>' +
+        '<p class="small muted">' + E.fmtTime(nxt.time) + (nxt.service ? ' · ' + esc(nxt.service) : '') + '</p></div>';
+    }
 
     if (!(ui.pendingRows && ui.pendingRows.length) && ui.feedErr && feedUrlNow()) {
       html += '<div class="card" style="border-color:#F0C0BC;background:#FFF6F5">' +
@@ -1035,6 +1067,7 @@
     html += '<div class="card"><div class="list-head" style="margin-top:0"><h2>عن البرنامج</h2></div>' +
       '<p class="small">بيشتغل على الموبايل والكمبيوتر ومن غير إنترنت. كل البيانات (المرضى، المواعيد، المدفوعات) متخزنة على الجهاز ده بس، ومفيش سيرفر بيخزنها. لو ربطت جوجل، النسخة بتروح على Drive بتاعك انت.</p>' +
       '<p class="small muted mt8">عشان تحدّث البرنامج: افتحه والنت شغال، واقفل وافتح تاني.</p>' +
+      '<p class="small muted mt8">التنبيهات: البرنامج بيفكرك وهو مفتوح (شاشة «النهاردة» فيها الموعد الجاي). تنبيهات الموبايل برّه التطبيق مش مضمونة على الآيفون، فمتّكلش عليها.' + '</p>' +
       (isIOS()
         ? '<p class="small" style="color:#8A5F13">على الآيفون: لازم تضيف التطبيق على الشاشة الرئيسية (مشاركة ← إضافة إلى الشاشة الرئيسية). من غير كده سفاري ممكن يمسح بيانات المواقع بعد فترة من غير استخدام، والبيانات اللي على الجهاز تضيع. واعمل نسخة على جوجل من وقت للتاني.</p>'
         : '<p class="small muted mt8">خلي نسخة على جوجل من وقت للتاني، عشان لو الجهاز اتغير أو اتمسح تبقى البيانات موجودة.</p>') +
@@ -2354,6 +2387,7 @@
       }
       case 'online-pull': onlinePull(); break;
       case 'feed-test': feedTest(); break;
+      case 'install-hide': ui.installDismiss = true; render(); break;
       case 'install':
         if (ui.deferredPrompt) {
           ui.deferredPrompt.prompt();

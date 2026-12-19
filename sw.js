@@ -1,7 +1,7 @@
 /* عيادة د. عمرو — خدمة العمل بدون إنترنت */
-var CACHE = 'eyaada-v29';
+var CACHE = 'eyaada-v30';
 var ASSETS = [
-  './', './index.html', './styles.css?v=29', './engine.js?v=29', './app.js?v=29',
+  './', './index.html', './styles.css?v=30', './engine.js?v=30', './app.js?v=30',
   './manifest.webmanifest', './icon-192.png', './icon-512.png',
   './icon-maskable-512.png', './icon-mark.png', './mido.jpg', './apple-touch-icon.png', './favicon.ico', './favicon-32.png'
 ];
