@@ -6,6 +6,11 @@
   var store = E.load();
   var NOTIFIED_KEY = 'eyaada_notified';
 
+  /* وضع النسخة: true = نسخة تجريبية للدكتور (اللينك مدمج في الكود).
+     لما ننتقل لحساب العيادة: نخليها false — وبكده التوكن مايبقاش في الكود المنشور،
+     وكل جهاز عيادة بيكتب كود العيادة مرة واحدة ويتخزن محليًا. */
+  var DEMO_MODE = true;
+
   var ui = {
     view: 'today',
     date: E.todayISO(),
@@ -194,7 +199,7 @@
       (backAct
         ? '<button class="icon-btn" data-act="' + backAct + '" aria-label="رجوع">' + ICON.back + '</button>'
         : '<img class="brand-mark" src="icon-mark.png" alt="">') +
-      '<div class="topbar-text"><h1>' + esc(title) + '</h1><p>' + esc(sub) + '</p></div>' +
+      '<div class="topbar-text"><h1>' + esc(title) + (DEMO_MODE ? ' <span class="pill" style="font-size:10px;background:#FFF3D6;color:#8A5F13;border:1px solid #E8C97A;vertical-align:middle">نسخة تجريبية</span>' : '') + '</h1><p>' + esc(sub) + '</p></div>' +
       '<button class="icon-btn" data-act="go-settings" aria-label="الإعدادات">' + ICON.gear + '</button>' +
       '</header>';
   }
@@ -326,6 +331,14 @@
         '<div class="mini teal"><span>محصّل النهاردة</span><strong>' + money(E.totals(store, t).collectedToday) + '</strong></div>' +
         '<div class="mini gold"><span>كشوفات النهاردة</span><strong>' + money(st.doneValue) + '</strong></div>' +
       '</div></div>';
+
+    if (!DEMO_MODE && !feedUrlNow()) {
+      html += '<div class="card" style="border-color:#CBE0F8;background:#F4F9FF">' +
+        '<strong>فعّل سحب الحجوزات</strong>' +
+        '<p class="small muted">اكتب كود العيادة مرة واحدة على الجهاز ده، وبعد كده الحجوزات بتتسحب لوحدها.</p>' +
+        '<div class="field" style="margin-top:8px"><input id="feed-code" dir="ltr" placeholder="كود العيادة"></div>' +
+        '<div class="row-actions"><button class="btn small primary" data-act="feed-setup">تفعيل</button></div></div>';
+    }
 
     if (isIOS() && !isStandalone() && !ui.installDismiss) {
       html += '<div class="card" style="border-color:#CBE0F8;background:#F4F9FF">' +
@@ -792,6 +805,7 @@
     html += '<div class="card mt12">' +
       '<strong>عن التطبيق</strong>' +
       '<p class="small muted mt8">تطبيق تنظيم مواعيد عيادة الأسنان: مواعيد اليوم، حجز سريع، ملف كل مريض، الكشوفات والمدفوعات، وتأكيد الموعد على واتساب. بيشتغل من غير إنترنت، والبيانات محفوظة على جهاز العيادة.</p>' +
+      (DEMO_MODE ? '<p class="small" style="color:#8A5F13">دي نسخة تجريبية للمراجعة — البيانات تجريبية ومش للاستخدام مع مرضى حقيقيين لحد ما الدكتور يوافق.</p>' : '') +
       '<p class="small muted mt8">صنع بواسطة عبد الحميد صلاح — كل الحقوق محفوظة.</p>' +
       '</div>';
 
@@ -1032,7 +1046,9 @@
         '<button class="btn small" data-act="feed-test">اختبار الاتصال</button></div>' +
       '<p class="small muted mt8">لو ظهرت رسالة خطأ، ابعتلي الكود اللي في آخرها.</p>' +
       '<details class="mt12"><summary class="small muted">متقدم: تغيير لينك الحجوزات</summary>' +
-        '<p class="small muted">ده لينك العيادة الافتراضي. غيّره بس لو العيادة عملت لينك جديد.</p>' +
+        '<p class="small muted">' + (DEMO_MODE
+          ? 'ده وضع تجريبي: اللينك مدمج في الكود عشان أي جهاز يشتغل من غير إعداد. في وضع التشغيل الحقيقي الكود هيتكتب مرة واحدة على أجهزة العيادة ويتخزن على الجهاز بس.'
+          : 'اكتب كود العيادة هنا مرة واحدة على الجهاز ده.') + '</p>' +
         '<div class="field"><input id="st-feed" dir="ltr" value="' + esc(s.feedUrl || '') + '" placeholder="' + esc(DEFAULT_FEED) + '"></div>' +
       '</details>' +
       '<div class="row-actions"><button class="btn small" data-act="online-csv">استيراد ملف CSV</button></div>' +
@@ -1260,7 +1276,7 @@
   /* ---------- لينك الحجوزات (جسر Apps Script) ---------- */
   var DEFAULT_FEED = 'https://script.google.com/macros/s/AKfycbwOOnAVOlc9KKztXmf-xxccajg0esWSZOdiLunJq8y52HeGhmW8fYmFpe-wLgxPQvVi/exec?t=03702d661d2df5fdcd7f7f85';
 
-  function feedUrlNow() { return cleanFeedUrl(store.settings.feedUrl || DEFAULT_FEED); }
+  function feedUrlNow() { return cleanFeedUrl(store.settings.feedUrl || (DEMO_MODE ? DEFAULT_FEED : '')); }
 
   function cleanFeedUrl(u) {
     return String(u == null ? '' : u)
@@ -2396,6 +2412,16 @@
       }
       case 'online-pull': onlinePull(); break;
       case 'feed-test': feedTest(); break;
+      case 'feed-setup': {
+        var el = byId('feed-code');
+        var code = cleanFeedUrl(el ? el.value : '');
+        if (!feedLooksOk(code)) { toast(feedErrMsg(feedFail('shape')), 'err'); break; }
+        store.settings.feedUrl = code;
+        E.save(store);
+        toast('اتفعّل — بسحب الحجوزات دلوقتي', 'ok');
+        onlinePull();
+        break;
+      }
       case 'install-hide': ui.installDismiss = true; render(); break;
       case 'install':
         if (ui.deferredPrompt) {
