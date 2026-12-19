@@ -881,7 +881,7 @@
       (s.onlineLastPull ? '<p class="small muted mt8">آخر سحب: ' + E.fmtDate(String(s.onlineLastPull).slice(0, 10)) + '</p>' : '') +
       (s.formUrl ? '<div class="row-actions"><button class="btn small wa" data-act="copy-form">نسخ لينك الفورم</button>' +
         '<button class="btn small" data-act="wa-form">إرسال اللينك واتساب</button></div>' : '') +
-      '<p class="small muted mt8">الشيت يفضل خاص. السحب بيتم بحساب جوجل اللي مسجل بيه على الجهاز، وبعد موافقتك على الصلاحية.</p>' +
+      '<p class="small muted mt8">بيانات المرضى بتتخزن على جهاز العيادة ده وفي شيت العيادة على جوجل بس. الشيت يفضل خاص ومش منشور. أول مرة حد يسحب الحجوزات من جهاز جديد، لازم يسجل دخول بحساب العيادة على جوجل ويوافق على قراءة الشيت مرة واحدة.</p>' +
       '</div>';
 
     html += '<div class="card">' +
@@ -1653,7 +1653,7 @@
       E.save(store);
     }
     var id = sheetIdFrom(store.settings.sheetUrl);
-    if (!id) { toast('الصق لينك الشيت الأول في الإعدادات', 'err'); return; }
+    if (!id) { toast('ظبط حساب العيادة الأول: الصق لينك شيت العيادة في الإعدادات', 'err'); return; }
     toast('بجيب الحجوزات من جوجل…');
     try {
       var tk = (sheetToken && Date.now() < sheetExp - 60000) ? sheetToken : null;

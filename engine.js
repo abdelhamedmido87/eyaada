@@ -161,7 +161,7 @@
         slot: 20,
         reminders: true,
         formUrl: 'https://docs.google.com/forms/d/e/1FAIpQLSe--37UcybrKhwL5MVvLJnuyxlEN4XcudxojVm-S--ehGYNoQ/viewform',
-        sheetUrl: 'https://docs.google.com/spreadsheets/d/19aLTYXSx_qdYE_xvlJOr5MwKP0CgSRgqg5QKY8Mssp0/edit',
+        sheetUrl: '',
         services: JSON.parse(JSON.stringify(DEFAULT_SERVICES)),
         driveState: 'off',
         driveTag: '',
