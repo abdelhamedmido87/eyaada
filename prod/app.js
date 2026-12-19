@@ -2736,10 +2736,10 @@
     }
     setTimeout(function () { driveSyncOnOpen(false); }, 2500);
     setTimeout(function () { feedAutoCheck(true); }, 1200);
-    /* سحب كل ٦٠ ثانية طول ما التطبيق ظاهر، وبس */
+    /* سحب كل ٢٠ ثانية طول ما التطبيق ظاهر، وبس */
     setInterval(function () {
       if (document.visibilityState === 'visible' && navigator.onLine && feedUrlNow()) feedAutoCheck();
-    }, 60000);
+    }, 20000);
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState === 'visible') { feedAutoCheck(true); if (ui.feedDeferred) feedAutoCheck(true); }
     });
