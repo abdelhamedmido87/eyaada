@@ -219,6 +219,13 @@
         '<div class="mini gold"><span>كشوفات النهاردة</span><strong>' + money(st.doneValue) + '</strong></div>' +
       '</div></div>';
 
+    if (!(ui.pendingRows && ui.pendingRows.length) && sheetIdFrom(store.settings.sheetUrl) && !sheetTokLoad()) {
+      html += '<div class="card" style="border-color:#CBE0F8;background:#F4F9FF">' +
+        '<strong>حجوزات الفورم</strong>' +
+        '<p class="small muted">اضغط لتسحب حجوزات الشيت الجديدة (محتاج تسجيل دخول بحساب العيادة أول مرة).</p>' +
+        '<div class="row-actions"><button class="btn small primary" data-act="online-pull">تحديث الحجوزات</button></div></div>';
+    }
+
     if (ui.pendingRows && ui.pendingRows.length) {
       html += '<div class="card newpulse" style="border-color:#E8C97A;background:#FFFBF0">' +
         '<strong>فيه ' + E.toAr(ui.pendingRows.length) + ' حجز جديد مستني على الشيت</strong>' +
