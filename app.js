@@ -1757,7 +1757,9 @@
     var fresh = rows.filter(function (r) { return !r.dup; });
     ui.onlineRows = rows;
     var html = '<div class="sheet-head"><h2>حجوزات من ' + esc(source) + '</h2><button class="x big" data-act="close">✕</button></div>' +
-      '<p class="small">لقيت ' + E.toAr(rows.length) + ' صف، منهم ' + E.toAr(fresh.length) + ' جديد و' + E.toAr(rows.length - fresh.length) + ' موجود عندك بالفعل.</p>' +
+      '<p class="small">' + (fresh.length
+        ? 'لقيت ' + E.toAr(rows.length) + ' حجز في الفورم، منهم ' + E.toAr(fresh.length) + ' جديد' + (rows.length - fresh.length ? ' و' + E.toAr(rows.length - fresh.length) + ' موجود عندك بالفعل' : '') + '.'
+        : 'لقيت ' + E.toAr(rows.length) + ' حجز في الفورم، وكلهم موجودين عندك بالفعل.') + '</p>' +
       '<div class="preview" style="margin-bottom:10px">' + rows.slice(0, 40).map(function (r) {
         return '<div class="pv-line"><span>' + esc(r.name) + ' · ' + E.fmtDate(r.date) + ' ' + E.fmtTime(r.time) + '</span>' +
           '<strong>' + (r.dup ? 'موجود' : esc(r.service)) + '</strong></div>';
@@ -2176,7 +2178,7 @@
         break;
       }
       case 'online-pull': onlinePull(); break;
-      case 'pending-open': if (ui.pendingRows) showOnlinePreview(ui.pendingRows, 'الشيت'); break;
+      case 'pending-open': if (ui.pendingRows) showOnlinePreview(ui.pendingRows, 'الفورم'); break;
       case 'online-csv': onlineCsv(); break;
       case 'online-add': addOnlineRows(); break;
       case 'online-clear': store.settings.onlineNew = 0; persist(true); render(); break;
