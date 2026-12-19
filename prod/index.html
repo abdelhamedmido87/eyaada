@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="عيادة د. عمرو">
 <script>try{if(localStorage.getItem("eyaada_theme")==="dark")document.documentElement.setAttribute("data-theme","dark");}catch(e){}</script>
-<link rel="stylesheet" href="styles.css?v=52">
+<link rel="stylesheet" href="styles.css?v=53">
 </head>
 <body>
 <div id="app"></div>
@@ -42,17 +42,19 @@ window.__swScope = (function () {
 })();
 OneSignalDeferred.push(function (OneSignal) {
   try {
+    if (OneSignal.Debug && typeof OneSignal.Debug.setLogLevel === 'function') OneSignal.Debug.setLogLevel('debug');
     OneSignal.init({
       appId: '8750cf14-55d4-475d-918c-c04ab9ec5a53',
-      serviceWorkerPath: 'sw.js',
-      serviceWorkerParam: { scope: window.__swScope },
+      serviceWorkerPath: '/eyaada/OneSignalSDKWorker.js',
+      serviceWorkerParam: { scope: '/eyaada/' },
+      autoResubscribe: true,
       notifyButton: { enable: false },
       allowLocalhostAsSecureOrigin: false
     });
   } catch (e) { try { window.__osErrs.push('init: ' + String(e).slice(0, 140)); } catch (x) { } }
 });
 </script>
-<script src="engine.js?v=52"></script>
-<script src="app.js?v=52"></script>
+<script src="engine.js?v=53"></script>
+<script src="app.js?v=53"></script>
 </body>
 </html>

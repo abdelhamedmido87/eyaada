@@ -21,6 +21,15 @@
     document.documentElement.setAttribute('dir', en ? 'ltr' : 'rtl');
   }
   var TR = {
+    'كشوفات': 'Charges',
+    'واتساب': 'WhatsApp',
+    'اتصال': 'Call',
+    'تحصيل / دفع': 'Collect / pay',
+    'تعديل البيانات': 'Edit details',
+    'حذف المريض': 'Delete patient',
+    'خطة العلاج والفلوس ومواعيد بكرة': 'Treatment plans, balances and tomorrow',
+    'اسم المريض': 'Patient name',
+    'السن': 'Age',
     'مواعيد': 'appointments',
     'لو مفيش لينك حجوزات، تقدر تقرا الشيت مباشرة. أول مرة على جهاز جديد هتسجل دخول بحساب العيادة وتوافق على قراءة الشيت.': 'If there\'s no bookings link, you can read the sheet directly. The first time on a new device you sign in with the clinic account and allow reading the sheet.',
     'لينك الشيت (الإجابات)': 'Sheet link (responses)',
@@ -3225,7 +3234,7 @@
     render();
     idbRestore();
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
-      navigator.serviceWorker.register('sw.js').catch(function () { });
+      /* عامل الخدمة بقى OneSignalSDKWorker.js — بيتسجل من الـSDK نفسه */
     }
     if (window.OneSignalDeferred) {
       window.OneSignalDeferred.push(function () {

@@ -6,7 +6,7 @@ SRC = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(SRC, 'prod')
 FILES = ['index.html', 'app.js', 'engine.js', 'styles.css', 'sw.js', 'manifest.webmanifest',
          'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'icon-mark.png',
-         'apple-touch-icon.png', 'favicon.ico', 'favicon-32.png', 'mido.jpg']
+         'apple-touch-icon.png', 'favicon.ico', 'favicon-32.png', 'mido.jpg', 'OneSignalSDKWorker.js']
 
 os.makedirs(OUT, exist_ok=True)
 for f in FILES:
