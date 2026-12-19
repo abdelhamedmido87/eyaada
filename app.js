@@ -92,6 +92,8 @@
     feedErr: null,
     feedErrCode: '',
     feedBusy: false,
+    feedLastAt: 0,
+    feedDeferred: false,
     installDismiss: false
   };
 
@@ -244,6 +246,7 @@
     if (first) setTimeout(function () { first.focus(); }, 80);
   }
   function closeModal() {
+    setTimeout(function () { if (ui.feedDeferred) { ui.feedDeferred = false; feedAutoCheck(true); } }, 900);
     modalEl.innerHTML = '';
     document.body.classList.remove('locked');
   }
@@ -1432,9 +1435,10 @@
     });
   }
 
-  async function feedLoad(raw) {
+  async function feedLoad(raw, skip) {
     var u = cleanFeedUrl(raw);
     if (!feedLooksOk(u)) throw feedFail('shape');
+    if (skip > 0) u = feedJoin(u, 'skip=' + skip);
     try {
       return await feedFetchJson(u);
     } catch (e1) {
@@ -1465,12 +1469,26 @@
     return 'حصل خطأ وأنا بسحب الحجوزات.';
   }
 
-  async function feedAutoCheck() {
+  /* مانسحبش وإحنا في نص شغل: فورم مفتوح أو المستخدم بيكتب */
+  function userBusy() {
+    if (modalEl.innerHTML) return true;
+    var ae = document.activeElement;
+    return !!(ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName));
+  }
+
+  async function feedAutoCheck(force) {
     var u = feedUrlNow();
     if (!u || !navigator.onLine || ui.feedBusy) return;
+    if (document.visibilityState === 'hidden') return;
+    var now = Date.now();
+    if (!force && ui.feedLastAt && now - ui.feedLastAt < 10000) return;
+    if (userBusy()) { ui.feedDeferred = true; return; }
+    ui.feedLastAt = now;
     ui.feedBusy = true;
+    var skip = Math.max(0, Number(store.settings.feedSeen || 0));
     try {
-      var j = await feedLoad(u);
+      var j = await feedLoad(u, skip);
+      if (j && typeof j.count === 'number' && j.count < skip) { skip = 0; j = await feedLoad(u, 0); }
       var parsed = rowsToBookings(feedTable(j));
       ui.feedErr = null; ui.feedErrCode = '';
       if (!parsed.ok) { ui.feedErr = parsed.error; ui.feedErrCode = 'empty'; }
@@ -1478,6 +1496,8 @@
         var marked = markExisting(parsed.rows);
         var fresh = marked.filter(function (r) { return !r.dup; });
         ui.pendingRows = fresh.length ? marked : null;
+        var total = (j && typeof j.count === 'number') ? j.count : (skip + parsed.rows.length);
+        store.settings.feedSeen = Math.max(0, total - fresh.length);
         store.settings.onlineLastPull = new Date().toISOString();
         E.save(store);
         try { localStorage.setItem('eyaada.feedChecked', '1'); } catch (e2) { }
@@ -2150,6 +2170,7 @@
       });
       added++;
     });
+    store.settings.feedSeen = Math.max(0, Number(store.settings.feedSeen || 0)) + added;
     store.settings.onlineLastPull = new Date().toISOString();
     store.settings.onlineNew = added;
     persist();
@@ -2183,6 +2204,7 @@
         if (!pf.ok) { toast(pf.error, 'err'); return; }
         var mk = markExisting(pf.rows);
         var fr = mk.filter(function (r) { return !r.dup; });
+        store.settings.feedSeen = Math.max(0, ((jf && typeof jf.count === 'number') ? jf.count : mk.length) - fr.length);
         store.settings.onlineLastPull = new Date().toISOString();
         E.save(store);
         if (!fr.length) {
@@ -2630,7 +2652,7 @@
     ui.deferredPrompt = ev;
   });
 
-  window.addEventListener('online', function () { if (driveState() === 'active') driveSyncOnOpen(true); feedAutoCheck(); sheetAutoCheck(); });
+  window.addEventListener('online', function () { if (driveState() === 'active') driveSyncOnOpen(true); feedAutoCheck(true); sheetAutoCheck(); });
 
   /* ---------- بدء التشغيل ---------- */
   function init() {
@@ -2640,14 +2662,15 @@
       navigator.serviceWorker.register('sw.js').catch(function () { });
     }
     setTimeout(function () { driveSyncOnOpen(false); }, 2500);
-    setTimeout(function () { feedAutoCheck(); }, 1200);
-    /* يسحب كل ٩٠ ثانية وهو مفتوح، عشان الرنة تطلع أول ما الحجز يوصل */
+    setTimeout(function () { feedAutoCheck(true); }, 1200);
+    /* سحب كل ٦٠ ثانية طول ما التطبيق ظاهر، وبس */
     setInterval(function () {
       if (document.visibilityState === 'visible' && navigator.onLine && feedUrlNow()) feedAutoCheck();
-    }, 90000);
+    }, 60000);
     document.addEventListener('visibilitychange', function () {
-      if (document.visibilityState === 'visible' && navigator.onLine && feedUrlNow()) feedAutoCheck();
+      if (document.visibilityState === 'visible') { feedAutoCheck(true); if (ui.feedDeferred) feedAutoCheck(true); }
     });
+    window.addEventListener('focus', function () { if (ui.feedDeferred) feedAutoCheck(true); else feedAutoCheck(); });
     setTimeout(function () { sheetAutoCheck(); }, 2500);
     setInterval(function () {
       fireReminders();
