@@ -21,6 +21,7 @@
     document.documentElement.setAttribute('dir', en ? 'ltr' : 'rtl');
   }
   var TR = {
+    'مواعيد': 'appointments',
     'لو مفيش لينك حجوزات، تقدر تقرا الشيت مباشرة. أول مرة على جهاز جديد هتسجل دخول بحساب العيادة وتوافق على قراءة الشيت.': 'If there\'s no bookings link, you can read the sheet directly. The first time on a new device you sign in with the clinic account and allow reading the sheet.',
     'لينك الشيت (الإجابات)': 'Sheet link (responses)',
     'سحب الحجوزات من الشيت': 'Pull bookings from the sheet',
@@ -354,6 +355,29 @@
     if (/[٠-٩]/.test(key) && !/[\u0600-\u06FF]/.test(key.replace(/[٠-٩]/g, ''))) return latinDigits(key);
     return s;
   }
+  var trObserver = null;
+  function ensureTranslateObserver() {
+    if (langNow() !== 'en' || !window.MutationObserver || trObserver) return;
+    trObserver = new MutationObserver(function (muts) {
+      muts.forEach(function (m) {
+        if (m.type === 'characterData') {
+          var o = trText(m.target.nodeValue);
+          if (o !== m.target.nodeValue) m.target.nodeValue = o;
+          return;
+        }
+        Array.prototype.forEach.call(m.addedNodes, function (n) {
+          if (n.nodeType === 3) {
+            var o2 = trText(n.nodeValue);
+            if (o2 !== n.nodeValue) n.nodeValue = o2;
+          } else if (n.nodeType === 1) {
+            translateTree(n);
+          }
+        });
+      });
+    });
+    trObserver.observe(document.body, { childList: true, subtree: true, characterData: true });
+  }
+
   function translateTree(root) {
     if (langNow() !== 'en' || !root) return;
     var nodes = [], walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), n;
@@ -739,6 +763,7 @@
     html += '</div>';
     appEl.innerHTML = html;
     translateTree(appEl);
+    ensureTranslateObserver();
     afterRender();
   }
 
