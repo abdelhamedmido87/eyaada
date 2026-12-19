@@ -329,6 +329,7 @@
     [/^داخل ·$/, function () { return 'In ·'; }],
 
     [/^([٠-٩0-9]+) موعد على نفس الميعاد: (.+)$/, function (m) { return m[1] + ' appointment(s) at the same time: ' + m[2]; }],
+    [/^([٠-٩0-9]+) موعد على نفس الميعاد: (.*)$/, function (m) { return m[1] + ' appointment(s) at the same time: ' + m[2]; }],
     [/^([٠-٩0-9]+) حجز جديد من الفورم — اضغط للمراجعة$/, function (m) { return m[1] + ' new form booking — tap to review'; }],
     [/^فيه تعارض في المواعيد$/, function () { return 'There is a clash in appointments'; }],
     [/^منتظر · ([٠-٩0-9]+) خلص$/, function (m) { return 'Waiting · ' + m[1] + ' done'; }],
@@ -928,7 +929,7 @@
       html += '<div class="card" data-tint="danger">' +
         '<strong>فيه تعارض في المواعيد</strong>' +
         '<p class="small muted">' + E.toAr(clashList.length) + ' موعد على نفس الميعاد: ' +
-        esc(clashList.slice(0, 3).map(function (a) { return E.fmtTime(a.time) + ' — ' + a.name; }).join(' · ')) +
+        clashList.slice(0, 3).map(function (a) { return esc(E.fmtTime(a.time)) + ' — <span dir="rtl" style="unicode-bidi:isolate">' + esc(a.name) + '</span>'; }).join(' · ') +
         (clashList.length > 3 ? ' …' : '') + '</p></div>';
     }
 
