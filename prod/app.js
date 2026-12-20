@@ -3,13 +3,17 @@
   'use strict';
 
   var E = window.E;
-  var store = E.load();
-  var NOTIFIED_KEY = 'eyaada_notified';
 
-  /* وضع النسخة: true = نسخة تجريبية للدكتور (اللينك مدمج في الكود).
-     لما ننتقل لحساب العيادة: نخليها false — وبكده التوكن مايبقاش في الكود المنشور،
-     وكل جهاز عيادة بيكتب كود العيادة مرة واحدة ويتخزن محليًا. */
+  /* وضع النسخة: true = نسخة تجريبية للدكتور. لما تبقى false = نسخة العيادة الرسمية. */
   var DEMO_MODE = false;
+
+  /* كل نسخة ليها مفتاح تخزين خاص بيها — العرض والرسمي على نفس الأصل، ولو استخدموا نفس
+     المفتاح بياناتهم تختلط (ومسح واحدة يمسح التانية). */
+  window.EYAADA_STORE_KEY = DEMO_MODE ? 'eyaada_demo_v1' : 'eyaada_prod_v1';
+  var NS = DEMO_MODE ? 'eyaada_demo_' : 'eyaada_prod_';
+
+  var store = E.load();
+  var NOTIFIED_KEY = NS + 'notified';
 
 
   /* ---------- اللغة (عربي / English) ---------- */
@@ -34,7 +38,7 @@
     'لأ': 'No',
     'اتحذف الحجز والميعاد رجع فاضي': 'Booking deleted and the slot is free again',
     'مش قادر أحذفه من الجدول — جرّب تاني': "Couldn't delete it from the sheet — try again",
-    'الإصدار v64': 'Version v64',
+    'الإصدار v65': 'Version v65',
     'لينك الحجوزات (متقدم)': 'Bookings link (advanced)',
     'مش محتاجه في العادي — البرنامج بيسحب الحجوزات لوحده.': "You don't need this normally — the app pulls bookings by itself.",
     'حجز جديد في العيادة': 'New booking at the clinic',
@@ -437,7 +441,7 @@
   applyTheme(themeNow());
 
   var SOUND_KEY = 'eyaada_sound';
-  var NEWSEEN_KEY = 'eyaada_newseen';
+  var NEWSEEN_KEY = NS + 'newseen';
   var audioCtx = null;
 
   function soundOn() {
@@ -686,7 +690,7 @@
   }
 
   /* ---------- نسخة إضافية على IndexedDB (أمان أكتر للتخزين) ---------- */
-  var IDB_NAME = 'eyaada_db', IDB_STORE = 'kv', IDB_KEY = 'store';
+  var IDB_NAME = DEMO_MODE ? 'eyaada_demo_db' : 'eyaada_prod_db', IDB_STORE = 'kv', IDB_KEY = 'store';
   var idbTimer = null;
 
   function idbOpen() {
@@ -1865,7 +1869,7 @@
       (isIOS()
         ? '<p class="small" style="color:#8A5F13">على الآيفون: لازم تضيف التطبيق على الشاشة الرئيسية (مشاركة ← إضافة إلى الشاشة الرئيسية). من غير كده سفاري ممكن يمسح بيانات المواقع بعد فترة من غير استخدام، والبيانات اللي على الجهاز تضيع. واعمل نسخة على جوجل من وقت للتاني.</p>'
         : '<p class="small muted mt8">خلي نسخة على جوجل من وقت للتاني، عشان لو الجهاز اتغير أو اتمسح تبقى البيانات موجودة.</p>') +
-      '<p class="small muted mt8">الإصدار v64</p>' +
+      '<p class="small muted mt8">الإصدار v65</p>' +
       '<p class="small muted mt8">عدد المرضى: ' + E.toAr(store.patients.length) + ' · المواعيد: ' + E.toAr(store.appointments.length) + ' · المدفوعات: ' + E.toAr(store.payments.length) + '</p>' +
       (DEMO_MODE ? '<div class="row-actions"><button class="btn small" data-act="add-demo">إضافة بيانات تجريبية</button></div>' : '') +
       '</div>';
@@ -2185,7 +2189,7 @@
         store.settings.feedSeen = Math.max(0, total - handled);
         store.settings.onlineLastPull = new Date().toISOString();
         E.save(store);
-        try { localStorage.setItem('eyaada.feedChecked', '1'); } catch (e2) { }
+        try { localStorage.setItem(NS + 'feedChecked', '1'); } catch (e2) { }
         if (fresh.length) {
           var bres = newBookingBeep(marked) || { n: 0, rang: false };
           try { if (navigator.vibrate) navigator.vibrate([180, 90, 180]); } catch (e4) { }
@@ -2197,7 +2201,7 @@
       ui.feedErr = feedErrMsg(e);
       ui.feedErrCode = (e && e.code) || '';
       var first = false;
-      try { first = !localStorage.getItem('eyaada.feedChecked'); } catch (e3) { }
+      try { first = !localStorage.getItem(NS + 'feedChecked'); } catch (e3) { }
       if (first) toast('السحب مش شغال: ' + ui.feedErr + (ui.feedErrCode ? ' (كود: ' + ui.feedErrCode + ')' : ''), 'err');
     }
     ui.feedBusy = false;

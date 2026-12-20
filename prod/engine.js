@@ -2,7 +2,10 @@
 (function (global) {
   'use strict';
 
-  var STORE_KEY = 'eyaada_v1';
+  /* مفتاح التخزين بيتحدد من النسخة (عرض/رسمي) عشان البيانات تبقى معزولة */
+  function storeKey_() {
+    try { return (typeof window !== 'undefined' && window.EYAADA_STORE_KEY) ? String(window.EYAADA_STORE_KEY) : 'eyaada_v1'; } catch (e) { return 'eyaada_v1'; }
+  }
   var SCHEMA_VERSION = 1;
   var CODE_PREFIX = 'EYADA';
 
@@ -286,7 +289,7 @@
     var st = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
     if (!st) return defaultStore();
     try {
-      var raw = st.getItem(STORE_KEY);
+      var raw = st.getItem(storeKey_());
       if (!raw) return defaultStore();
       return normalizeStore(JSON.parse(raw));
     } catch (e) {
@@ -297,7 +300,7 @@
   function save(store, storage) {
     var st = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
     if (!st) return false;
-    try { st.setItem(STORE_KEY, JSON.stringify(store)); return true; } catch (e) { return false; }
+    try { st.setItem(storeKey_(), JSON.stringify(store)); return true; } catch (e) { return false; }
   }
 
   function patientById(store, id) {
@@ -629,7 +632,7 @@
   }
 
   global.E = {
-    STORE_KEY: STORE_KEY, SCHEMA_VERSION: SCHEMA_VERSION, CODE_PREFIX: CODE_PREFIX,
+    STORE_KEY: storeKey_(), storeKey: storeKey_, SCHEMA_VERSION: SCHEMA_VERSION, CODE_PREFIX: CODE_PREFIX,
     STATUS: STATUS, DEFAULT_SERVICES: DEFAULT_SERVICES,
     toAr: toAr, toEn: toEn, num: num, round2: round2, fmtNum: fmtNum, money: money,
     isoOf: isoOf, todayISO: todayISO, parseISO: parseISO, addDays: addDays,
