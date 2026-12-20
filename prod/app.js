@@ -21,7 +21,13 @@
     document.documentElement.setAttribute('dir', en ? 'ltr' : 'rtl');
   }
   var TR = {
-    'الإصدار v59': 'Version v59',
+    'حذف الحجز': 'Delete booking',
+    'الحجز هيتشال من الجدول، والميعاد هيرجع فاضي في صفحة الحجز.': 'The booking is removed from the sheet and the slot becomes free again on the booking page.',
+    'أيوه، احذف': 'Yes, delete',
+    'لأ': 'No',
+    'اتحذف الحجز والميعاد رجع فاضي': 'Booking deleted and the slot is free again',
+    'مش قادر أحذفه من الجدول — جرّب تاني': "Couldn't delete it from the sheet — try again",
+    'الإصدار v60': 'Version v60',
     'لينك الحجوزات (متقدم)': 'Bookings link (advanced)',
     'مش محتاجه في العادي — البرنامج بيسحب الحجوزات لوحده.': "You don't need this normally — the app pulls bookings by itself.",
     'حجز جديد في العيادة': 'New booking at the clinic',
@@ -542,6 +548,62 @@
       .then(function (j) { return !!(j && j.ok); })
       .catch(function () { return false; });
   }
+  function bridgeTok() {
+    var u = feedUrlNow();
+    var m = String(u || '').match(/[?&]t=([^&]+)/);
+    return m ? decodeURIComponent(m[1]) : '';
+  }
+
+  /* حذف حجز: بيسأل الأول، وبعدين بيشيله من الشيت ومن الجهاز */
+  function openApptDel(id) {
+    var a = store.appointments.filter(function (x) { return x.id === id; })[0];
+    if (!a) return;
+    var q = langNow() === 'en'
+      ? 'Delete the booking for ' + a.name + ' at ' + E.fmtTime(a.time) + '?'
+      : 'تحذف حجز ' + a.name + ' الساعة ' + E.fmtTime(a.time) + '؟';
+    openModal('<div class="sheet-head"><h2>حذف الحجز</h2><button class="x big" data-act="close">✕</button></div>' +
+      '<p style="font-size:15px;margin:4px 0 14px">' + esc(q) + '</p>' +
+      '<p class="small muted">الحجز هيتشال من الجدول، والميعاد هيرجع فاضي في صفحة الحجز.</p>' +
+      '<div class="sheet-actions">' +
+      '<button class="btn danger wide" data-act="appt-del-yes" data-id="' + a.id + '">' + (langNow() === 'en' ? 'Yes, delete' : 'أيوه، احذف') + '</button>' +
+      '<button class="btn ghost wide" data-act="close">' + (langNow() === 'en' ? 'No' : 'لأ') + '</button>' +
+      '</div>');
+  }
+
+  async function doApptDelete(id) {
+    var a = store.appointments.filter(function (x) { return x.id === id; })[0];
+    if (!a) { closeModal(); return; }
+    var tk = bridgeTok();
+    var okRemote = true, why = '';
+    if (tk && navigator.onLine) {
+      try {
+        var r = await fetch(String(feedUrlNow()).split('?')[0], {
+          method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ op: 'del', t: tk, date: a.date, time: a.time, name: a.name, phone: a.phone || '' })
+        });
+        var j = await r.json();
+        okRemote = !!(j && j.ok);
+        if (!okRemote) why = (j && j.error) || 'error';
+      } catch (e) { okRemote = false; why = 'net'; }
+    } else if (!navigator.onLine) { okRemote = false; why = 'offline'; }
+
+    if (!okRemote && why !== 'offline') {
+      closeModal();
+      toast((langNow() === 'en' ? "Couldn't delete it from the sheet — try again" : 'مش قادر أحذفه من الجدول — جرّب تاني') + (why ? ' (' + why + ')' : ''), 'err');
+      return;
+    }
+
+    /* لو كان التطبيق علّم الميعاد محجوز، نفكّه */
+    if (a.bridgeSynced && !a.bridgeReleased) {
+      try { await bridgePost({ op: 'appbook', t: tk, date: a.date, time: a.time, free: true }); } catch (e) { }
+    }
+    store.appointments = store.appointments.filter(function (x) { return x.id !== id; });
+    persist(); closeModal();
+    toast(langNow() === 'en' ? 'Booking deleted and the slot is free again' : 'اتحذف الحجز والميعاد رجع فاضي', 'ok');
+    render();
+    setTimeout(function () { feedAutoCheck(true); }, 1200);
+  }
+
   function syncBridgeBookings() {
     var tk = bridgeTok();
     if (!tk || !navigator.onLine) return;
@@ -810,6 +872,7 @@
       acts.push('<button class="btn small wa" data-act="wa-confirm" data-id="' + a.id + '">' + ICON.wa + 'تأكيد</button>');
       acts.push('<button class="btn small" data-act="call" data-phone="' + esc(a.phone) + '">' + ICON.phone + '</button>');
     }
+    acts.push('<button class="btn small danger" data-act="appt-del" data-id="' + a.id + '" title="حذف">🗑</button>');
     acts.push('<button class="btn small" data-act="appt-more" data-id="' + a.id + '">⋯</button>');
     return acts.join('');
   }
@@ -1745,7 +1808,7 @@
       (isIOS()
         ? '<p class="small" style="color:#8A5F13">على الآيفون: لازم تضيف التطبيق على الشاشة الرئيسية (مشاركة ← إضافة إلى الشاشة الرئيسية). من غير كده سفاري ممكن يمسح بيانات المواقع بعد فترة من غير استخدام، والبيانات اللي على الجهاز تضيع. واعمل نسخة على جوجل من وقت للتاني.</p>'
         : '<p class="small muted mt8">خلي نسخة على جوجل من وقت للتاني، عشان لو الجهاز اتغير أو اتمسح تبقى البيانات موجودة.</p>') +
-      '<p class="small muted mt8">الإصدار v59</p>' +
+      '<p class="small muted mt8">الإصدار v60</p>' +
       '<p class="small muted mt8">عدد المرضى: ' + E.toAr(store.patients.length) + ' · المواعيد: ' + E.toAr(store.appointments.length) + ' · المدفوعات: ' + E.toAr(store.payments.length) + '</p>' +
       '<div class="row-actions"><button class="btn small" data-act="add-demo">إضافة بيانات تجريبية</button></div>' +
       '</div>';
@@ -2974,12 +3037,10 @@
         break;
       }
       case 'appt-more': openApptMore(id); break;
+      case 'appt-del': openApptDel(id); break;
+      case 'appt-del-yes': doApptDelete(id); break;
       case 'appt-edit': closeModal(); openEditAppt(id); break;
-      case 'appt-delete': {
-        if (!confirm('تحذف الموعد نهائي؟')) return;
-        store.appointments = store.appointments.filter(function (x) { return x.id !== id; });
-        persist(); closeModal(); toast('اتحذف'); render(); break;
-      }
+      case 'appt-delete': closeModal(); openApptDel(id); break;
       case 'pay': closeModal(); openPay(el.getAttribute('data-patient') || id); break;
       case 'del-pay': {
         store.payments = store.payments.filter(function (x) { return x.id !== id; });
