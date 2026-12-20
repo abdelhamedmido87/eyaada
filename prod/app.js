@@ -21,6 +21,12 @@
     document.documentElement.setAttribute('dir', en ? 'ltr' : 'rtl');
   }
   var TR = {
+    'مسح كل البيانات': 'Delete all data',
+    'بيمسح المرضى والمواعيد والمدفوعات وخطط العلاج من الجهاز ده بس. الجدول اللي على جوجل مايتلمسش.': 'Deletes patients, appointments, payments and treatment plans from this device only. The Google sheet is not touched.',
+    'امسح كل حاجة': 'Delete everything',
+    'ده هيمسح': 'This deletes',
+    'الجدول اللي على جوجل مش هيتأثر، ومفيش نسخة احتياطية هتتمسح.': 'The Google sheet is not affected, and no backup is deleted.',
+    'اتمسحت كل البيانات من الجهاز ده': 'All data on this device was deleted',
     'حجز جديد في العيادة — المس الشاشة مرة عشان تسمع الصوت': 'New booking at the clinic — tap the screen once to hear the sound',
     'حذف الحجز': 'Delete booking',
     'الحجز هيتشال من الجدول، والميعاد هيرجع فاضي في صفحة الحجز.': 'The booking is removed from the sheet and the slot becomes free again on the booking page.',
@@ -28,7 +34,7 @@
     'لأ': 'No',
     'اتحذف الحجز والميعاد رجع فاضي': 'Booking deleted and the slot is free again',
     'مش قادر أحذفه من الجدول — جرّب تاني': "Couldn't delete it from the sheet — try again",
-    'الإصدار v62': 'Version v62',
+    'الإصدار v63': 'Version v63',
     'لينك الحجوزات (متقدم)': 'Bookings link (advanced)',
     'مش محتاجه في العادي — البرنامج بيسحب الحجوزات لوحده.': "You don't need this normally — the app pulls bookings by itself.",
     'حجز جديد في العيادة': 'New booking at the clinic',
@@ -570,6 +576,40 @@
   }
 
   /* حذف حجز: بيسأل الأول، وبعدين بيشيله من الشيت ومن الجهاز */
+  function openWipe() {
+    var word = langNow() === 'en' ? 'DELETE' : 'امسح';
+    var n = store.patients.length, m = store.appointments.length;
+    openModal('<div class="sheet-head"><h2 style="color:#B4471F">مسح كل البيانات</h2><button class="x big" data-act="close">✕</button></div>' +
+      '<p style="font-size:15px;margin:4px 0 10px">' +
+      (langNow() === 'en'
+        ? 'This deletes ' + n + ' patient(s) and ' + m + ' appointment(s) from this device only. It cannot be undone.'
+        : 'ده هيمسح ' + E.toAr(n) + ' مريض و' + E.toAr(m) + ' موعد من الجهاز ده بس. مفيش رجوع بعد كده.') + '</p>' +
+      '<p class="small muted">الجدول اللي على جوجل مش هيتأثر، ومفيش نسخة احتياطية هتتمسح.</p>' +
+      '<div class="field"><label>' + (langNow() === 'en' ? 'Type ' + word + ' to confirm' : 'اكتب «' + word + '» عشان تأكد') + '</label>' +
+      '<input id="wipe-word" dir="auto" autocomplete="off"></div>' +
+      '<div class="sheet-actions">' +
+      '<button class="btn danger wide" id="wipe-go" data-act="wipe-yes" disabled>' + (langNow() === 'en' ? 'Delete everything' : 'امسح كل حاجة') + '</button>' +
+      '<button class="btn ghost wide" data-act="close">' + (langNow() === 'en' ? 'Cancel' : 'إلغاء') + '</button></div>');
+    var inp = byId('wipe-word'), go = byId('wipe-go');
+    if (inp && go) inp.addEventListener('input', function () {
+      go.disabled = inp.value.trim() !== word;
+    });
+  }
+
+  function doWipe() {
+    store.patients = [];
+    store.appointments = [];
+    store.payments = [];
+    store.plans = [];
+    store.settings.feedSeen = 0;
+    store.settings.onlineNew = 0;
+    persist();
+    closeModal();
+    ui.view = 'today'; ui.patientId = '';
+    toast(langNow() === 'en' ? 'All data on this device was deleted' : 'اتمسحت كل البيانات من الجهاز ده', 'ok');
+    render();
+  }
+
   function openApptDel(id) {
     var a = store.appointments.filter(function (x) { return x.id === id; })[0];
     if (!a) return;
@@ -1779,6 +1819,11 @@
       '<p class="small muted mt8">بيانات المرضى بتتخزن على جهاز العيادة ده وفي شيت العيادة على جوجل بس. الشيت يفضل خاص ومش منشور. لينك الحجوزات بيقرا الشيت من غير أي تسجيل دخول، وبيسمح بالقراءة بس (مفيش كتابة من اللينك). أي حد معاه اللينك يقدر يقرا الحجوزات، فخليه في العيادة بس. والبرنامج بيسحب الحجوزات الجديدة لوحده أول ما تفتحه والنت شغال.</p>' +
       '</div>';
 
+    html += '<div class="card" style="border-color:#E7C3C3">' +
+      '<div class="list-head" style="margin-top:0"><h2 style="color:#B4471F">مسح كل البيانات</h2></div>' +
+      '<p class="small muted">بيمسح المرضى والمواعيد والمدفوعات وخطط العلاج من الجهاز ده بس. الجدول اللي على جوجل مايتلمسش.</p>' +
+      '<div class="row-actions"><button class="btn danger" data-act="wipe-open">مسح كل البيانات</button></div></div>';
+
     html += '<div class="card">' +
       '<div class="list-head" style="margin-top:0"><h2>النسخة الاحتياطية</h2></div>' +
       '<p class="small" id="drive-status"><strong>' + esc(driveStatusLine()) + '</strong></p>' +
@@ -1823,9 +1868,9 @@
       (isIOS()
         ? '<p class="small" style="color:#8A5F13">على الآيفون: لازم تضيف التطبيق على الشاشة الرئيسية (مشاركة ← إضافة إلى الشاشة الرئيسية). من غير كده سفاري ممكن يمسح بيانات المواقع بعد فترة من غير استخدام، والبيانات اللي على الجهاز تضيع. واعمل نسخة على جوجل من وقت للتاني.</p>'
         : '<p class="small muted mt8">خلي نسخة على جوجل من وقت للتاني، عشان لو الجهاز اتغير أو اتمسح تبقى البيانات موجودة.</p>') +
-      '<p class="small muted mt8">الإصدار v62</p>' +
+      '<p class="small muted mt8">الإصدار v63</p>' +
       '<p class="small muted mt8">عدد المرضى: ' + E.toAr(store.patients.length) + ' · المواعيد: ' + E.toAr(store.appointments.length) + ' · المدفوعات: ' + E.toAr(store.payments.length) + '</p>' +
-      '<div class="row-actions"><button class="btn small" data-act="add-demo">إضافة بيانات تجريبية</button></div>' +
+      (DEMO_MODE ? '<div class="row-actions"><button class="btn small" data-act="add-demo">إضافة بيانات تجريبية</button></div>' : '') +
       '</div>';
     html += '<div class="sheet-actions"><button class="btn primary wide" data-act="save-settings">حفظ الإعدادات</button></div>';
     html += creditHTML();
@@ -3056,6 +3101,8 @@
         break;
       }
       case 'appt-more': openApptMore(id); break;
+      case 'wipe-open': openWipe(); break;
+      case 'wipe-yes': doWipe(); break;
       case 'appt-del': openApptDel(id); break;
       case 'appt-del-yes': doApptDelete(id); break;
       case 'appt-edit': closeModal(); openEditAppt(id); break;
