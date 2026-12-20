@@ -111,6 +111,8 @@
 (function () {
   'use strict';
   var BRIDGE = 'https://script.google.com/macros/s/AKfycbwOOnAVOlc9KKztXmf-xxccajg0esWSZOdiLunJq8y52HeGhmW8fYmFpe-wLgxPQvVi/exec';
+  /* توكن الحجز: بيسمح بقراءة الأوقات الفاضية وإضافة حجز بس — مابيقراش أسماء ولا تليفونات */
+  var BOOK_TOKEN = 'b6d3f93fae400c5f8f4e7bc141212ccf';
   var SERVICES = ['كشف', 'تنظيف جير', 'حشو', 'خلع', 'علاج عصب', 'تركيب تاج', 'تقويم', 'زراعة', 'تبييض', 'متابعة'];
   var DAYS_AHEAD = 14, CLOSED_DAYS = [5];
 
@@ -212,7 +214,7 @@
     state.busy = true;
     $('go').disabled = true;
     $('err').textContent = '';
-    var body = JSON.stringify({ op: 'book', name: name, phone: phone, service: state.service, date: state.day, time: state.time });
+    var body = JSON.stringify({ op: 'book', t: BOOK_TOKEN, name: name, phone: phone, service: state.service, date: state.day, time: state.time });
 
     fetch(BRIDGE, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: body })
       .then(function (r) { return r.json(); })
