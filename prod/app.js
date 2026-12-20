@@ -21,13 +21,14 @@
     document.documentElement.setAttribute('dir', en ? 'ltr' : 'rtl');
   }
   var TR = {
+    'حجز جديد في العيادة — المس الشاشة مرة عشان تسمع الصوت': 'New booking at the clinic — tap the screen once to hear the sound',
     'حذف الحجز': 'Delete booking',
     'الحجز هيتشال من الجدول، والميعاد هيرجع فاضي في صفحة الحجز.': 'The booking is removed from the sheet and the slot becomes free again on the booking page.',
     'أيوه، احذف': 'Yes, delete',
     'لأ': 'No',
     'اتحذف الحجز والميعاد رجع فاضي': 'Booking deleted and the slot is free again',
     'مش قادر أحذفه من الجدول — جرّب تاني': "Couldn't delete it from the sheet — try again",
-    'الإصدار v61': 'Version v61',
+    'الإصدار v62': 'Version v62',
     'لينك الحجوزات (متقدم)': 'Bookings link (advanced)',
     'مش محتاجه في العادي — البرنامج بيسحب الحجوزات لوحده.': "You don't need this normally — the app pulls bookings by itself.",
     'حجز جديد في العيادة': 'New booking at the clinic',
@@ -445,22 +446,35 @@
     try { audioCtx = new AC(); } catch (e) { audioCtx = null; }
     return audioCtx;
   }
-  /* لازم لمسة من المستخدم مرة واحدة على iOS قبل ما يسمح بالصوت */
+  /* فتح الصوت: بنعمل محاولة على كل لمسة/ضغطة لحد ما يبقى شغال فعلاً */
+  var audioUnlocked = false;
   function audioUnlock() {
     var c = audioReady();
-    if (!c) return;
-    try { if (c.state === 'suspended') c.resume(); } catch (e) { }
+    if (!c) return false;
+    try { if (c.state !== 'running' && c.resume) c.resume(); } catch (e) { }
     try {
       var b = c.createBuffer(1, 1, 22050);
       var s = c.createBufferSource();
       s.buffer = b; s.connect(c.destination); s.start(0);
     } catch (e) { }
+    try {
+      if (c.state === 'running') {
+        audioUnlocked = true;
+        if (!store.settings.soundUnlocked) { store.settings.soundUnlocked = true; E.save(store); }
+      }
+    } catch (e) { }
+    return audioUnlocked;
+  }
+  function audioState() {
+    var c = audioReady();
+    return c ? c.state : 'none';
   }
   /* رنة قصيرة: نغمتين خفيفين (~0.4 ثانية) */
   function beep(vol) {
     var c = audioReady();
     if (!c) return false;
-    try { if (c.state === 'suspended') c.resume(); } catch (e) { }
+    try { if (c.state !== 'running' && c.resume) c.resume(); } catch (e) { }
+    if (c.state !== 'running') return false;
     var t0 = c.currentTime + 0.02;
     var amp = typeof vol === 'number' ? vol : 0.22;
     [0, 0.2].forEach(function (off, i) {
@@ -492,8 +506,9 @@
     if (soundOn()) beep();
     return n;
   }
-  document.addEventListener('pointerdown', audioUnlock, { once: true });
-  document.addEventListener('touchstart', audioUnlock, { once: true, passive: true });
+  ['pointerdown', 'touchstart', 'mousedown', 'keydown', 'click'].forEach(function (evt) {
+    document.addEventListener(evt, function () { if (!audioUnlocked || audioState() !== 'running') audioUnlock(); }, { passive: true });
+  });
 
   var ui = {
     view: 'today',
@@ -1808,7 +1823,7 @@
       (isIOS()
         ? '<p class="small" style="color:#8A5F13">على الآيفون: لازم تضيف التطبيق على الشاشة الرئيسية (مشاركة ← إضافة إلى الشاشة الرئيسية). من غير كده سفاري ممكن يمسح بيانات المواقع بعد فترة من غير استخدام، والبيانات اللي على الجهاز تضيع. واعمل نسخة على جوجل من وقت للتاني.</p>'
         : '<p class="small muted mt8">خلي نسخة على جوجل من وقت للتاني، عشان لو الجهاز اتغير أو اتمسح تبقى البيانات موجودة.</p>') +
-      '<p class="small muted mt8">الإصدار v61</p>' +
+      '<p class="small muted mt8">الإصدار v62</p>' +
       '<p class="small muted mt8">عدد المرضى: ' + E.toAr(store.patients.length) + ' · المواعيد: ' + E.toAr(store.appointments.length) + ' · المدفوعات: ' + E.toAr(store.payments.length) + '</p>' +
       '<div class="row-actions"><button class="btn small" data-act="add-demo">إضافة بيانات تجريبية</button></div>' +
       '</div>';
@@ -2129,8 +2144,12 @@
         store.settings.onlineLastPull = new Date().toISOString();
         E.save(store);
         try { localStorage.setItem('eyaada.feedChecked', '1'); } catch (e2) { }
-        if (fresh.length) newBookingBeep(marked);
-        if (fresh.length) { try { if (navigator.vibrate) navigator.vibrate([180, 90, 180]); } catch (e4) { } toast('حجز جديد في العيادة', 'ok', 7000); }
+        if (fresh.length) {
+          var rang = newBookingBeep(marked);
+          try { if (navigator.vibrate) navigator.vibrate([180, 90, 180]); } catch (e4) { }
+          if (!rang) toast('حجز جديد في العيادة — المس الشاشة مرة عشان تسمع الصوت', 'ok', 8000);
+          else toast('حجز جديد في العيادة', 'ok', 7000);
+        }
       }
     } catch (e) {
       ui.feedErr = feedErrMsg(e);
@@ -3325,7 +3344,7 @@
     /* سحب كل ٢٠ ثانية طول ما التطبيق ظاهر، وبس */
     setInterval(function () {
       if (document.visibilityState === 'visible' && navigator.onLine && feedUrlNow()) feedAutoCheck();
-    }, 20000);
+    }, 8000);
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState === 'visible') { feedAutoCheck(true); if (ui.feedDeferred) feedAutoCheck(true); }
     });
