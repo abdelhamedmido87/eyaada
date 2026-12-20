@@ -501,10 +501,10 @@
       var k = r.date + '|' + (r.time || '') + '|' + E.phoneKey(r.phone || '') + '|' + E.normName(r.name || '');
       if (!seen[k]) { seen[k] = 1; n++; }
     });
-    if (!n) return 0;
+    if (!n) return { n: 0, rang: false };
     try { localStorage.setItem(NEWSEEN_KEY, JSON.stringify(seen)); } catch (e) { }
-    if (soundOn()) beep();
-    return n;
+    var rang = soundOn() ? beep() : false;
+    return { n: n, rang: !!rang };
   }
   ['pointerdown', 'touchstart', 'mousedown', 'keydown', 'click'].forEach(function (evt) {
     document.addEventListener(evt, function () { if (!audioUnlocked || audioState() !== 'running') audioUnlock(); }, { passive: true });
@@ -2145,9 +2145,9 @@
         E.save(store);
         try { localStorage.setItem('eyaada.feedChecked', '1'); } catch (e2) { }
         if (fresh.length) {
-          var rang = newBookingBeep(marked);
+          var bres = newBookingBeep(marked) || { n: 0, rang: false };
           try { if (navigator.vibrate) navigator.vibrate([180, 90, 180]); } catch (e4) { }
-          if (!rang) toast('حجز جديد في العيادة — المس الشاشة مرة عشان تسمع الصوت', 'ok', 8000);
+          if (!bres.rang) toast('حجز جديد في العيادة — المس الشاشة مرة عشان تسمع الصوت', 'ok', 8000);
           else toast('حجز جديد في العيادة', 'ok', 7000);
         }
       }
