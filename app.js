@@ -34,7 +34,7 @@
     'لأ': 'No',
     'اتحذف الحجز والميعاد رجع فاضي': 'Booking deleted and the slot is free again',
     'مش قادر أحذفه من الجدول — جرّب تاني': "Couldn't delete it from the sheet — try again",
-    'الإصدار v63': 'Version v63',
+    'الإصدار v64': 'Version v64',
     'لينك الحجوزات (متقدم)': 'Bookings link (advanced)',
     'مش محتاجه في العادي — البرنامج بيسحب الحجوزات لوحده.': "You don't need this normally — the app pulls bookings by itself.",
     'حجز جديد في العيادة': 'New booking at the clinic',
@@ -590,10 +590,7 @@
       '<div class="sheet-actions">' +
       '<button class="btn danger wide" id="wipe-go" data-act="wipe-yes" disabled>' + (langNow() === 'en' ? 'Delete everything' : 'امسح كل حاجة') + '</button>' +
       '<button class="btn ghost wide" data-act="close">' + (langNow() === 'en' ? 'Cancel' : 'إلغاء') + '</button></div>');
-    var inp = byId('wipe-word'), go = byId('wipe-go');
-    if (inp && go) inp.addEventListener('input', function () {
-      go.disabled = inp.value.trim() !== word;
-    });
+    /* التفعيل بيتم من مستمع عام (شوف document input تحت) عشان يشتغل مهما اتعاد رسم المودال */
   }
 
   function doWipe() {
@@ -1868,7 +1865,7 @@
       (isIOS()
         ? '<p class="small" style="color:#8A5F13">على الآيفون: لازم تضيف التطبيق على الشاشة الرئيسية (مشاركة ← إضافة إلى الشاشة الرئيسية). من غير كده سفاري ممكن يمسح بيانات المواقع بعد فترة من غير استخدام، والبيانات اللي على الجهاز تضيع. واعمل نسخة على جوجل من وقت للتاني.</p>'
         : '<p class="small muted mt8">خلي نسخة على جوجل من وقت للتاني، عشان لو الجهاز اتغير أو اتمسح تبقى البيانات موجودة.</p>') +
-      '<p class="small muted mt8">الإصدار v63</p>' +
+      '<p class="small muted mt8">الإصدار v64</p>' +
       '<p class="small muted mt8">عدد المرضى: ' + E.toAr(store.patients.length) + ' · المواعيد: ' + E.toAr(store.appointments.length) + ' · المدفوعات: ' + E.toAr(store.payments.length) + '</p>' +
       (DEMO_MODE ? '<div class="row-actions"><button class="btn small" data-act="add-demo">إضافة بيانات تجريبية</button></div>' : '') +
       '</div>';
@@ -3337,6 +3334,12 @@
   });
 
   document.addEventListener('input', function (ev) {
+    if (ev.target && ev.target.id === 'wipe-word') {
+      var word = langNow() === 'en' ? 'DELETE' : 'امسح';
+      var go = byId('wipe-go');
+      if (go) go.disabled = ev.target.value.trim() !== word;
+      return;
+    }
     if (ev.target && ev.target.id === 'q') {
       ui.search = ev.target.value;
       var pos = ev.target.selectionStart;
