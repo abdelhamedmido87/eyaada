@@ -25,6 +25,11 @@
     document.documentElement.setAttribute('dir', en ? 'ltr' : 'rtl');
   }
   var TR = {
+    'نغمة التنبيه': 'Notification tone',
+    'اختار النغمة وجرّبها — هتتستخدم بعد كده لكل حجز جديد.': 'Pick a tone and test it — it is used for every new booking.',
+    'رنة ١ — جرس (الافتراضي)': 'Tone 1 — Chime (default)',
+    'رنة ٢ — تنبيه سريع': 'Tone 2 — Quick ping',
+    'رنة ٣ — أعلى وأوضح': 'Tone 3 — Louder bell',
     'مسح كل البيانات': 'Delete all data',
     'بيمسح المرضى والمواعيد والمدفوعات وخطط العلاج من الجهاز ده بس. الجدول اللي على جوجل مايتلمسش.': 'Deletes patients, appointments, payments and treatment plans from this device only. The Google sheet is not touched.',
     'امسح كل حاجة': 'Delete everything',
@@ -38,7 +43,7 @@
     'لأ': 'No',
     'اتحذف الحجز والميعاد رجع فاضي': 'Booking deleted and the slot is free again',
     'مش قادر أحذفه من الجدول — جرّب تاني': "Couldn't delete it from the sheet — try again",
-    'الإصدار v65': 'Version v65',
+    'الإصدار v66': 'Version v66',
     'لينك الحجوزات (متقدم)': 'Bookings link (advanced)',
     'مش محتاجه في العادي — البرنامج بيسحب الحجوزات لوحده.': "You don't need this normally — the app pulls bookings by itself.",
     'حجز جديد في العيادة': 'New booking at the clinic',
@@ -479,24 +484,46 @@
     var c = audioReady();
     return c ? c.state : 'none';
   }
-  /* رنة قصيرة: نغمتين خفيفين (~0.4 ثانية) */
+  /* نغمات الإشعار — قصيرة وواضحة، والافتراضي الأول */
+  var TONE_KEY = 'eyaada_tone';
+  var TONES = [
+    { id: 'chime', ar: 'رنة ١ — جرس (الافتراضي)', en: 'Tone 1 — Chime (default)', notes: [880, 1109, 1319], gap: 0.13, dur: 0.30, amp: 0.30 },
+    { id: 'ping', ar: 'رنة ٢ — تنبيه سريع', en: 'Tone 2 — Quick ping', notes: [1046, 1397], gap: 0.14, dur: 0.26, amp: 0.32 },
+    { id: 'bell', ar: 'رنة ٣ — أعلى وأوضح', en: 'Tone 3 — Louder bell', notes: [784, 988, 1175, 1568], gap: 0.11, dur: 0.34, amp: 0.38 }
+  ];
+  function toneNow() {
+    var id = '';
+    try { id = localStorage.getItem(TONE_KEY) || ''; } catch (e) { id = ''; }
+    if (!id && store && store.settings && store.settings.soundTone) id = store.settings.soundTone;
+    var hit = TONES.filter(function (t) { return t.id === id; })[0];
+    return hit || TONES[0];
+  }
+  function toneSet(id) {
+    try { localStorage.setItem(TONE_KEY, id); } catch (e) { }
+    if (store && store.settings) { store.settings.soundTone = id; E.save(store); }
+  }
+  function toneLabel(t) { return langNow() === 'en' ? t.en : t.ar; }
+
+  /* رنة قصيرة واضحة: ٢-٤ نغمات بنفس النغمة المختارة */
   function beep(vol) {
     var c = audioReady();
     if (!c) return false;
     try { if (c.state !== 'running' && c.resume) c.resume(); } catch (e) { }
     if (c.state !== 'running') return false;
+    var tone = toneNow();
     var t0 = c.currentTime + 0.02;
-    var amp = typeof vol === 'number' ? vol : 0.22;
-    [0, 0.2].forEach(function (off, i) {
+    var amp = typeof vol === 'number' ? vol : tone.amp;
+    tone.notes.forEach(function (freq, i) {
+      var off = i * tone.gap;
       var o = c.createOscillator();
       var g = c.createGain();
-      o.type = 'sine';
-      o.frequency.setValueAtTime(i ? 1175 : 880, t0 + off);
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(freq, t0 + off);
       g.gain.setValueAtTime(0.0001, t0 + off);
-      g.gain.exponentialRampToValueAtTime(amp, t0 + off + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + off + 0.17);
+      g.gain.exponentialRampToValueAtTime(amp, t0 + off + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + off + tone.dur);
       o.connect(g); g.connect(c.destination);
-      o.start(t0 + off); o.stop(t0 + off + 0.19);
+      o.start(t0 + off); o.stop(t0 + off + tone.dur + 0.02);
     });
     return true;
   }
@@ -1848,7 +1875,11 @@
       '<p class="small muted">رنة قصيرة أول ما حجز جديد يوصل من الفورم — مرة واحدة لكل حجز، مش كل ما تفتح التطبيق. لو التطبيق مقفول، الصوت مايشتغلش على الآيفون؛ الحجز بيظهر أول ما تفتح التطبيق.</p>' +
       '<div class="row-actions"><button class="btn ' + (soundOn() ? 'primary' : '') + '" data-act="sound-toggle">' +
         (soundOn() ? 'الصوت شغال — اضغط للإطفاء' : 'الصوت مقفول — اضغط للتشغيل') + '</button>' +
-      '<button class="btn" data-act="sound-test">جرّب الرنة</button></div></div>';
+      '<button class="btn" data-act="sound-test">جرّب الرنة</button></div>' +
+      '<div class="field" style="margin-top:10px"><label>نغمة التنبيه</label><select id="st-tone">' +
+        TONES.map(function (t) { return '<option value="' + t.id + '"' + (toneNow().id === t.id ? ' selected' : '') + '>' + esc(toneLabel(t)) + '</option>'; }).join('') +
+      '</select></div>' +
+      '<p class="small muted">اختار النغمة وجرّبها — هتتستخدم بعد كده لكل حجز جديد.</p></div>';
 
     html += '<div class="card">' +
       '<div class="list-head" style="margin-top:0"><h2>اللغة</h2></div>' +
@@ -1869,7 +1900,7 @@
       (isIOS()
         ? '<p class="small" style="color:#8A5F13">على الآيفون: لازم تضيف التطبيق على الشاشة الرئيسية (مشاركة ← إضافة إلى الشاشة الرئيسية). من غير كده سفاري ممكن يمسح بيانات المواقع بعد فترة من غير استخدام، والبيانات اللي على الجهاز تضيع. واعمل نسخة على جوجل من وقت للتاني.</p>'
         : '<p class="small muted mt8">خلي نسخة على جوجل من وقت للتاني، عشان لو الجهاز اتغير أو اتمسح تبقى البيانات موجودة.</p>') +
-      '<p class="small muted mt8">الإصدار v65</p>' +
+      '<p class="small muted mt8">الإصدار v66</p>' +
       '<p class="small muted mt8">عدد المرضى: ' + E.toAr(store.patients.length) + ' · المواعيد: ' + E.toAr(store.appointments.length) + ' · المدفوعات: ' + E.toAr(store.payments.length) + '</p>' +
       (DEMO_MODE ? '<div class="row-actions"><button class="btn small" data-act="add-demo">إضافة بيانات تجريبية</button></div>' : '') +
       '</div>';
@@ -1891,6 +1922,7 @@
     s.slot = Math.max(5, Math.round(E.num(byId('st-slot').value, s.slot)));
     if (byId('st-closed')) s.closedDays = [Number(byId('st-closed').value)];
     s.formUrl = byId('st-form').value.trim();
+    if (byId('st-tone')) s.soundTone = byId('st-tone').value;
     if (byId('st-feed')) { s.feedUrl = cleanFeedUrl(byId('st-feed').value); byId('st-feed').value = s.feedUrl; }
     if (byId('st-sheet')) s.sheetUrl = byId('st-sheet').value.trim();
 
@@ -3298,7 +3330,7 @@
       case 'push-refresh': pushRefresh(); render(); toast(pushStatusText(), 'ok'); break;
       case 'sound-toggle': soundSet(!soundOn()); render(); toast(soundOn() ? 'الصوت شغال' : 'الصوت مقفول', 'ok'); break;
       case 'theme-toggle': { var t2 = themeNow() === 'dark' ? 'light' : 'dark'; applyTheme(t2); render(); break; }
-      case 'sound-test': audioUnlock(); if (beep(0.3)) toast('دي الرنة اللي هتسمعها', 'ok'); else toast('المتصفح مش بيسمح بالصوت دلوقتي', 'err'); break;
+      case 'sound-test': audioUnlock(); if (beep()) toast('دي الرنة اللي هتسمعها', 'ok'); else toast('المتصفح مش بيسمح بالصوت دلوقتي', 'err'); break;
       case 'online-clear': store.settings.onlineNew = 0; persist(true); render(); break;
       case 'copy-form': {
         var u = store.settings.formUrl || '';
@@ -3354,6 +3386,13 @@
   });
 
   document.addEventListener('change', function (ev) {
+    if (ev.target && ev.target.id === 'st-tone') {
+      toneSet(ev.target.value);
+      audioUnlock();
+      beep();
+      render();
+      return;
+    }
     if (ev.target && ev.target.id === 'date-jump') {
       ui.date = ev.target.value || E.todayISO();
       render();
