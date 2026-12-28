@@ -1,9 +1,9 @@
 /* خدمة العمل + إشعارات OneSignal */
 importScripts('https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js');
 /* عيادة د. عمرو — خدمة العمل بدون إنترنت */
-var CACHE = 'eyaada-v66';
+var CACHE = 'eyaada-v67' + (self.registration.scope.indexOf('/prod/') >= 0 ? '-prod' : '-demo');
 var ASSETS = [
-  './', './index.html', './styles.css?v=66', './engine.js?v=66', './app.js?v=66',
+  './', './index.html', './styles.css?v=67', './engine.js?v=67', './app.js?v=67',
   './manifest.webmanifest', './icon-192.png', './icon-512.png',
   './icon-maskable-512.png', './icon-mark.png', './mido.jpg', './apple-touch-icon.png', './favicon.ico', './favicon-32.png'
 ];
@@ -28,12 +28,16 @@ self.addEventListener('fetch', function (e) {
   var req = e.request;
   if (req.method !== 'GET' || req.url.indexOf('http') !== 0) return;
   if (req.mode === 'navigate') {
+    /* كل صفحة بترجع لنسختها هي وقت انقطاع النت — مش لصفحة تانية على نفس الأصل */
+    var ownIndex = new URL('./index.html', req.url).href;
     e.respondWith(fetch(req).then(function (res) {
       var copy = res.clone();
-      caches.open(CACHE).then(function (c) { c.put('./index.html', copy); });
+      caches.open(CACHE).then(function (c) { c.put(req, res.clone()); c.put(ownIndex, copy); });
       return res;
     }).catch(function () {
-      return caches.match('./index.html').then(function (hit) { return hit || caches.match('./'); });
+      return caches.match(req).then(function (hit) {
+        return hit || caches.match(ownIndex).then(function (h2) { return h2 || caches.match('./index.html'); });
+      });
     }));
     return;
   }
