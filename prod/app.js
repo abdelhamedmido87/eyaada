@@ -43,7 +43,7 @@
     'لأ': 'No',
     'اتحذف الحجز والميعاد رجع فاضي': 'Booking deleted and the slot is free again',
     'مش قادر أحذفه من الجدول — جرّب تاني': "Couldn't delete it from the sheet — try again",
-    'الإصدار v67': 'Version v67',
+    'الإصدار v68': 'Version v68',
     'لينك الحجوزات (متقدم)': 'Bookings link (advanced)',
     'مش محتاجه في العادي — البرنامج بيسحب الحجوزات لوحده.': "You don't need this normally — the app pulls bookings by itself.",
     'حجز جديد في العيادة': 'New booking at the clinic',
@@ -1900,7 +1900,7 @@
       (isIOS()
         ? '<p class="small" style="color:#8A5F13">على الآيفون: لازم تضيف التطبيق على الشاشة الرئيسية (مشاركة ← إضافة إلى الشاشة الرئيسية). من غير كده سفاري ممكن يمسح بيانات المواقع بعد فترة من غير استخدام، والبيانات اللي على الجهاز تضيع. واعمل نسخة على جوجل من وقت للتاني.</p>'
         : '<p class="small muted mt8">خلي نسخة على جوجل من وقت للتاني، عشان لو الجهاز اتغير أو اتمسح تبقى البيانات موجودة.</p>') +
-      '<p class="small muted mt8">الإصدار v67</p>' +
+      '<p class="small muted mt8">الإصدار v68</p>' +
       '<p class="small muted mt8">عدد المرضى: ' + E.toAr(store.patients.length) + ' · المواعيد: ' + E.toAr(store.appointments.length) + ' · المدفوعات: ' + E.toAr(store.payments.length) + '</p>' +
       (DEMO_MODE ? '<div class="row-actions"><button class="btn small" data-act="add-demo">إضافة بيانات تجريبية</button></div>' : '') +
       '</div>';

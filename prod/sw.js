@@ -1,9 +1,9 @@
 /* خدمة العمل + إشعارات OneSignal */
 importScripts('https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js');
 /* عيادة د. عمرو — خدمة العمل بدون إنترنت */
-var CACHE = 'eyaada-v67' + (self.registration.scope.indexOf('/prod/') >= 0 ? '-prod' : '-demo');
+var CACHE = 'eyaada-v68' + (self.registration.scope.indexOf('/prod/') >= 0 ? '-prod' : '-demo');
 var ASSETS = [
-  './', './index.html', './styles.css?v=67', './engine.js?v=67', './app.js?v=67',
+  './', './index.html', './styles.css?v=68', './engine.js?v=68', './app.js?v=68',
   './manifest.webmanifest', './icon-192.png', './icon-512.png',
   './icon-maskable-512.png', './icon-mark.png', './mido.jpg', './apple-touch-icon.png', './favicon.ico', './favicon-32.png'
 ];
@@ -12,7 +12,17 @@ self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) {
     return Promise.all(ASSETS.map(function (url) {
       return fetch(new Request(url, { cache: 'reload' })).then(function (res) {
-        if (res && (res.ok || res.type === 'opaque')) return c.put(url, res);
+        if (!res) return;
+        if (res.ok || res.type === 'opaque') {
+          /* صفحات البداية بتتخزن كمان بمفتاح المجلد نفسه عشان الأوفلاين يلاقيها */
+          var isIndex = url === './' || url === './index.html';
+          if (isIndex) {
+            var dirUrl = new URL('./', self.registration.scope).href;
+            var idxUrl = new URL('./index.html', self.registration.scope).href;
+            return Promise.all([c.put(dirUrl, res.clone()), c.put(idxUrl, res.clone()), c.put(url, res.clone())]);
+          }
+          return c.put(url, res);
+        }
       }).catch(function () { });
     }));
   }).then(function () { return self.skipWaiting(); }));
@@ -35,8 +45,11 @@ self.addEventListener('fetch', function (e) {
       caches.open(CACHE).then(function (c) { c.put(req, res.clone()); c.put(ownIndex, copy); });
       return res;
     }).catch(function () {
+      var ownDir = new URL('./', req.url).href;
       return caches.match(req).then(function (hit) {
-        return hit || caches.match(ownIndex).then(function (h2) { return h2 || caches.match('./index.html'); });
+        return hit || caches.match(ownIndex).then(function (h2) {
+          return h2 || caches.match(ownDir).then(function (h3) { return h3 || caches.match('./index.html'); });
+        });
       });
     }));
     return;
