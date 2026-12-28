@@ -43,7 +43,7 @@
     'لأ': 'No',
     'اتحذف الحجز والميعاد رجع فاضي': 'Booking deleted and the slot is free again',
     'مش قادر أحذفه من الجدول — جرّب تاني': "Couldn't delete it from the sheet — try again",
-    'الإصدار v68': 'Version v68',
+    'الإصدار v69': 'Version v69',
     'لينك الحجوزات (متقدم)': 'Bookings link (advanced)',
     'مش محتاجه في العادي — البرنامج بيسحب الحجوزات لوحده.': "You don't need this normally — the app pulls bookings by itself.",
     'حجز جديد في العيادة': 'New booking at the clinic',
@@ -146,8 +146,8 @@
     'جلسة جديدة': 'New session',
     'اسم الجلسة': 'Session name',
     'الإجراء': 'Procedure',
-    'السعر (ج.م)': 'Price (EGP)',
-    'المدفوع في الجلسة (ج.م)': 'Paid for this session (EGP)',
+    'السعر (جنيه)': 'Price (EGP)',
+    'المدفوع في الجلسة (جنيه)': 'Paid for this session (EGP)',
     'ملاحظة الدكتور': 'Doctor note',
     'تسجيل الجلسة': 'Record session',
     'اتسجلت الجلسة': 'Session recorded',
@@ -288,7 +288,7 @@
     'حجز': 'booking',
     'جلسة': 'session',
     'خطة': 'plan',
-    'ج.م': 'EGP',
+    'جنيه': 'EGP',
     'الخدمة:': 'Service:',
     'الحجز:': 'Booking:',
     'العنوان:': 'Address:',
@@ -1181,7 +1181,7 @@
       '<div id="bk-date-wrap" style="display:' + (b.date !== t && b.date !== E.addDays(t, 1) ? 'block' : 'none') + ';margin-top:8px">' +
       '<input type="date" id="bk-date" value="' + b.date + '"></div></div>' +
       '<div class="field"><label>الساعة <span class="small muted" id="bk-slot-info"></span></label><div class="time-grid" id="bk-slots">' + slotGrid() + '</div></div>' +
-      '<div class="field"><label>السعر (ج.م)</label><input id="bk-price" inputmode="decimal" placeholder="0" value="' + (E.servicePrice(store, b.service) || '') + '"></div>' +
+      '<div class="field"><label>السعر (جنيه)</label><input id="bk-price" inputmode="decimal" placeholder="0" value="' + (E.servicePrice(store, b.service) || '') + '"></div>' +
       '<div class="field"><label>ملاحظات (اختياري)</label><input id="bk-notes" placeholder="مثال: حشو ضرس، عنده حساسية"></div>' +
       '<div id="bk-err"></div>' +
       '<div class="sheet-actions"><button class="btn primary wide" id="bk-save">حفظ الموعد</button>' +
@@ -1569,7 +1569,7 @@
         store.settings.services.map(function (s) { return '<button type="button" class="chip" data-svc="' + esc(s.name) + '">' + esc(s.name) + '</button>'; }).join('') +
       '</div></div>' +
       '<div class="field"><label>اسم الجلسة</label><input id="ss-name" placeholder="مثال: حشو ضرس ٦"></div>' +
-      '<div class="field"><label>السعر (ج.م)</label><input id="ss-price" inputmode="decimal" placeholder="0"></div>' +
+      '<div class="field"><label>السعر (جنيه)</label><input id="ss-price" inputmode="decimal" placeholder="0"></div>' +
       '<div class="sheet-actions"><button class="btn primary wide" id="ss-save">إضافة</button>' +
       '<button class="btn ghost wide" data-act="close">إلغاء</button></div>');
     modalEl.addEventListener('click', function (ev) {
@@ -1594,7 +1594,7 @@
     var it = hit.item, pl = hit.plan;
     var p = E.patientById(store, pl.patientId);
     openModal('<div class="sheet-head"><h2>خلصت: ' + esc(it.name) + '</h2><button class="x big" data-act="close">✕</button></div>' +
-      '<div class="field"><label>المدفوع في الجلسة (ج.م)</label><input id="sd-paid" inputmode="decimal" value="' + (it.price || '') + '"></div>' +
+      '<div class="field"><label>المدفوع في الجلسة (جنيه)</label><input id="sd-paid" inputmode="decimal" value="' + (it.price || '') + '"></div>' +
       '<div class="field"><label>ملاحظة الدكتور</label><textarea id="sd-note" placeholder="مثال: حشو عصب، الجلسة الجاية تركيب"></textarea></div>' +
       '<div class="sheet-actions"><button class="btn primary wide" id="sd-save">تسجيل الجلسة</button>' +
       '<button class="btn ghost wide" data-act="close">إلغاء</button></div>');
@@ -1900,7 +1900,7 @@
       (isIOS()
         ? '<p class="small" style="color:#8A5F13">على الآيفون: لازم تضيف التطبيق على الشاشة الرئيسية (مشاركة ← إضافة إلى الشاشة الرئيسية). من غير كده سفاري ممكن يمسح بيانات المواقع بعد فترة من غير استخدام، والبيانات اللي على الجهاز تضيع. واعمل نسخة على جوجل من وقت للتاني.</p>'
         : '<p class="small muted mt8">خلي نسخة على جوجل من وقت للتاني، عشان لو الجهاز اتغير أو اتمسح تبقى البيانات موجودة.</p>') +
-      '<p class="small muted mt8">الإصدار v68</p>' +
+      '<p class="small muted mt8">الإصدار v69</p>' +
       '<p class="small muted mt8">عدد المرضى: ' + E.toAr(store.patients.length) + ' · المواعيد: ' + E.toAr(store.appointments.length) + ' · المدفوعات: ' + E.toAr(store.payments.length) + '</p>' +
       (DEMO_MODE ? '<div class="row-actions"><button class="btn small" data-act="add-demo">إضافة بيانات تجريبية</button></div>' : '') +
       '</div>';
